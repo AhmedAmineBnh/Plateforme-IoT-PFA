@@ -1,0 +1,38 @@
+import { getAccessToken, setAccessToken } from './token';
+
+const baseUrl: string | undefined = import.meta.env.VITE_API_BASE_URL;
+
+export class ApiError extends Error {
+  constructor(public readonly status: number) {
+    super(`API request failed (${status})`);
+    this.name = 'ApiError';
+  }
+}
+
+export async function apiRequest(path: `/${string}`, options: RequestInit = {}) {
+  if (!baseUrl) {
+    throw new Error('Set VITE_API_BASE_URL in frontend/.env.local');
+  }
+
+  const token = getAccessToken();
+  const headers = new Headers(options.headers);
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (response.status === 401 && token && getAccessToken() === token) {
+    setAccessToken(null);
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status);
+  }
+
+  return response;
+}
