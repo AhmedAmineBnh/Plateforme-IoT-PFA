@@ -1,9 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, String, Table, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+
+
+ONLINE_DELAY = timedelta(seconds=60)
 
 
 def created_at_column():
@@ -33,6 +36,9 @@ class DeviceProfile(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
+    device_type: Mapped[str] = mapped_column(String(20), default="sensor")
+    protocol: Mapped[str] = mapped_column(String(10), default="mqtt")
+    data_keys: Mapped[list] = mapped_column(JSON, default=list)
     mapping: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = created_at_column()
 
@@ -44,8 +50,15 @@ class Device(Base):
     name: Mapped[str] = mapped_column(String(100))
     token: Mapped[str] = mapped_column(String(64), unique=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("device_profiles.id"))
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at_column()
 
+    @property
+    def status(self) -> str:
+        if self.last_seen is None:
+            return "offline"
+        seen = self.last_seen if self.last_seen.tzinfo else self.last_seen.replace(tzinfo=timezone.utc)
+        return "online" if datetime.now(timezone.utc) - seen < ONLINE_DELAY else "offline"
 
 class Telemetry(Base):
     __tablename__ = "telemetry"
