@@ -14,15 +14,15 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 
 | Route | Écran |
 | --- | --- |
-| `/` | Redirection vers `/admin` |
+| `/` | Redirection vers la connexion ou l’accueil selon le rôle |
 | `/admin` | Accueil de l’administration |
 | `/admin/profils` | Profils |
 | `/admin/equipements` | Équipements |
 | `/admin/tableaux-de-bord` | Tableaux de bord |
 | `/app` | Pages de l’utilisateur |
-| `/login` | Point d’entrée de la connexion |
+| `/login` | Formulaire de connexion |
 
-Le socle PIOT-22 utilise des écrans d’attente pour les modules à intégrer. Le client API et la gestion du JWT relèvent de PIOT-52. La connexion et la protection des routes relèvent de PIOT-56.
+Le socle PIOT-22 utilise des écrans d’attente pour les modules à intégrer. Les routes `/admin` et leurs sous-routes sont accessibles dans le frontend avec le rôle `admin`. L’espace `/app` requiert une session.
 
 ## Configuration de l’API (PIOT-52)
 
@@ -35,3 +35,14 @@ VITE_API_BASE_URL=http://localhost:8000
 Cette URL est un exemple. La remplacer par l’adresse réelle de l’API et inclure son préfixe si nécessaire, par exemple `/api`. Redémarrer Vite après toute modification.
 
 Le client ajoute l’en-tête `Authorization: Bearer <token>` quand un jeton JWT est disponible. Le jeton est conservé en mémoire et disparaît au rechargement de la page. Une réponse `401` efface le jeton utilisé par la requête s’il est toujours actif. Une réponse `403` conserve le jeton.
+
+## Connexion (PIOT-56)
+
+Le formulaire utilise le contrat d’API suivant, à valider avec le backend lors de l’intégration.
+
+| Requête | Données utilisées par le frontend |
+| --- | --- |
+| `POST /auth/login` | Envoie `email` et `password` en JSON, reçoit `access_token` |
+| `GET /auth/me` | Envoie le jeton Bearer et lit le rôle `admin` ou `user` |
+
+Une réponse `401` à une requête authentifiée ou une déconnexion ramène l’utilisateur au formulaire. L’API contrôle les permissions sur les données et les opérations.

@@ -23,7 +23,11 @@ a {
 }
 
 a:focus-visible,
-.page:focus-visible {
+.page:focus-visible,
+.public-page:focus-visible,
+.sign-in-link:focus-visible,
+.login-field input:focus-visible,
+.login-submit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -92,6 +96,14 @@ a:focus-visible,
   text-decoration: none;
 }
 
+button.sign-in-link {
+  color: inherit;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
 .sidebar {
   padding: 1.5rem 0.85rem;
   background: var(--surface);
@@ -131,6 +143,12 @@ a:focus-visible,
 
 .page {
   width: min(100%, 76rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+.public-page {
+  width: min(100%, 34rem);
+  margin-inline: auto;
   padding: clamp(1.25rem, 4vw, 3.5rem);
 }
 
@@ -201,6 +219,53 @@ a:focus-visible,
 .return-link {
   color: var(--accent);
   text-underline-offset: 0.2em;
+}
+
+.login-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.login-field {
+  display: grid;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+
+.login-field input {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #81939d;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 400;
+}
+
+.login-form .login-error {
+  color: #a51b23;
+}
+
+.login-submit {
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-submit:enabled:hover {
+  background: #0d5149;
+}
+
+.login-submit:disabled {
+  cursor: wait;
+  opacity: 0.75;
 }
 
 @media (max-width: 48rem) {
