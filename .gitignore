@@ -10,3 +10,6 @@ dist/
 # Secrets et configuration locale
 .env
 *.local
+
+# Base SQLite locale
+*.db
