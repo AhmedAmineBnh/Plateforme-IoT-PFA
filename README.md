@@ -60,7 +60,33 @@ npm.cmd run dev
 
 
 
-Le backend et Docker Compose sont en cours de réalisation (PIOT-11).
+\## Lancer tout le projet avec Docker
+
+
+
+```powershell
+
+docker compose up -d --build
+
+docker compose ps
+
+```
+
+
+
+\- Frontend : http://localhost:5173
+
+\- API : http://localhost:8000/health (documentation : `/docs`)
+
+
+
+Si le port 1883 est déjà utilisé sur votre PC, créez un fichier `.env`
+
+à la racine contenant `MQTT\_PORT=1884`.
+
+
+
+Pour arrêter : `docker compose down`
 
 
 
