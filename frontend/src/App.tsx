@@ -1,4 +1,8 @@
+import { useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
+import { signIn, type Session } from './api/auth';
+import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
+import { LoginPage } from './pages/LoginPage';
 
 const adminSections = [
   {
@@ -18,28 +22,55 @@ const adminSections = [
   },
 ];
 
-function AppLayout() {
+function Brand() {
+  return (
+    <Link className="brand" to="/">
+      <span className="brand-mark" aria-hidden="true" />
+      Plateforme IoT
+    </Link>
+  );
+}
+
+function PublicLayout() {
+  return (
+    <>
+      <header className="app-header">
+        <Brand />
+      </header>
+      <main className="public-page" id="contenu">
+        <Outlet />
+      </main>
+    </>
+  );
+}
+
+function AppLayout({ isAdmin, onSignOut }: { isAdmin: boolean; onSignOut: () => void }) {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <header className="app-header">
-        <Link className="brand" to="/">
-          <span className="brand-mark" aria-hidden="true" />
-          Plateforme IoT
-        </Link>
-        <NavLink className="sign-in-link" to="/login">Connexion</NavLink>
+        <Brand />
+        <button type="button" className="sign-in-link" onClick={onSignOut}>
+          Déconnexion
+        </button>
       </header>
 
       <aside className="sidebar">
         <nav aria-label="Navigation principale">
-          <p className="sidebar-heading">Administration</p>
-          <NavLink className="nav-link" to="/admin" end>Vue d’ensemble</NavLink>
-          {adminSections.map(({ path, title }) => (
-            <NavLink className="nav-link" key={path} to={`/admin/${path}`}>
-              {title}
-            </NavLink>
-          ))}
-          <NavLink className="nav-link viewer-link" to="/app">Espace utilisateur</NavLink>
+          {isAdmin && (
+            <>
+              <p className="sidebar-heading">Administration</p>
+              <NavLink className="nav-link" to="/admin" end>Vue d’ensemble</NavLink>
+              {adminSections.map(({ path, title }) => (
+                <NavLink className="nav-link" key={path} to={`/admin/${path}`}>
+                  {title}
+                </NavLink>
+              ))}
+            </>
+          )}
+          <NavLink className={isAdmin ? 'nav-link viewer-link' : 'nav-link'} to="/app">
+            Espace utilisateur
+          </NavLink>
         </nav>
       </aside>
 
@@ -96,20 +127,54 @@ function NotFound() {
   );
 }
 
+function RequireSession({ session, adminOnly = false }: { session: Session | null; adminOnly?: boolean }) {
+  if (!session) return <Navigate to="/login" replace />;
+  if (adminOnly && session.role !== 'admin') return <Navigate to="/app" replace />;
+  return <Outlet />;
+}
+
 export function App() {
+  const token = useSyncExternalStore(subscribeToAccessToken, getAccessToken);
+  const [session, setSession] = useState<Session | null>(null);
+  const activeSession = session?.accessToken === token ? session : null;
+  const isAdmin = activeSession?.role === 'admin';
+  const home = isAdmin ? '/admin' : '/app';
+
+  async function handleSignIn(email: string, password: string) {
+    setSession(null);
+    setSession(await signIn(email, password));
+  }
+
+  function handleSignOut() {
+    setAccessToken(null);
+    setSession(null);
+  }
+
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Navigate to="/admin" replace />} />
-        <Route path="login" element={<StatusPage title="Connexion" message="Le formulaire de connexion sera disponible après l’intégration de l’authentification." />} />
-        <Route path="admin">
-          <Route index element={<AdminOverview />} />
-          {adminSections.map(({ path, title }) => (
-            <Route key={path} path={path} element={<StatusPage title={title} message="Ce module est en cours de préparation." />} />
-          ))}
-        </Route>
-        <Route path="app" element={<StatusPage title="Vos pages" message="Les pages qui vous sont attribuées apparaîtront ici." />} />
+      <Route index element={<Navigate to={activeSession ? home : '/login'} replace />} />
+
+      <Route element={<PublicLayout />}>
+        <Route path="login" element={activeSession
+          ? <Navigate to={home} replace />
+          : <LoginPage onSignIn={handleSignIn} />} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route element={<RequireSession session={activeSession} />}>
+        <Route element={<AppLayout isAdmin={isAdmin} onSignOut={handleSignOut} />}>
+          <Route path="app" element={(
+            <StatusPage title="Vos pages" message="Les pages qui vous sont attribuées apparaîtront ici." />
+          )} />
+          <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
+            <Route index element={<AdminOverview />} />
+            {adminSections.map(({ path, title }) => (
+              <Route key={path} path={path} element={(
+                <StatusPage title={title} message="Ce module est en cours de préparation." />
+              )} />
+            ))}
+          </Route>
+        </Route>
       </Route>
     </Routes>
   );
