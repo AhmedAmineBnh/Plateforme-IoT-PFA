@@ -1,7 +1,19 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Plateforme IoT API")
+from app import models  # noqa: F401  (enregistre les tables)
+from app.database import Base, engine
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Plateforme IoT API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
