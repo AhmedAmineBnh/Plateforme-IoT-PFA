@@ -21,8 +21,8 @@ erDiagram
 PK = clé primaire, FK = clé étrangère.
 
 - **users** (id PK, email unique, password_hash, role, created_at)
-- **device_profiles** (id PK, name unique, mapping, created_at)
-- **devices** (id PK, name, token unique, profile_id FK, created_at)
+- **device_profiles** (id PK, name unique, device_type, protocol, data_keys, mapping, created_at)
+- **devices** (id PK, name, token unique, profile_id FK, last_seen, created_at)
 - **telemetry** (id PK, device_id FK, data_key, value, ts)
 - **commands** (id PK, device_id FK, name, params, status, created_at)
 - **rules** (id PK, profile_id FK, data_key, operator, threshold, enabled)
