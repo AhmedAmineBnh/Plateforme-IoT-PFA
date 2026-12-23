@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Device, DeviceProfile
+from app.realtime import publish
 from app.telemetry_repository import SqlTelemetryRepository
 from app.translation import translate
 
@@ -24,7 +25,9 @@ def ingest(db: Session, token: str, payload: dict) -> int | None:
 
     repo = SqlTelemetryRepository(db)
     for key, value in measures.items():
-        repo.save(device.id, key, value)
+        saved = repo.save(device.id, key, value)
+        ts = saved.ts if saved.ts.tzinfo else saved.ts.replace(tzinfo=timezone.utc)
+        publish({"device_id": device.id, "key": key, "value": value, "ts": ts.isoformat()})
 
     device.last_seen = datetime.now(timezone.utc)
     db.commit()
