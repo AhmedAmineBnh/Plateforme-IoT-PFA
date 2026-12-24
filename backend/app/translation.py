@@ -68,3 +68,24 @@ def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]
 
     errors.extend(f"{path}: cle inconnue" for path in flat if path not in used)
     return measures, errors
+
+
+def to_downlink(key: str, value: bool | float, mapping: dict) -> dict:
+    """Traduit une commande vers le format de l'actionneur (mapping inverse)."""
+    if not mapping:
+        return {key: value}
+    if key not in mapping:
+        raise ValueError(f"{key}: cle inconnue")
+    rule = mapping[key]
+    try:
+        convert(value, rule)
+    except ValueError as error:
+        raise ValueError(f"{key}: {error}") from None
+
+    *parents, last = rule["path"].split(".")
+    payload = node = {}
+    for part in parents:
+        node[part] = {}
+        node = node[part]
+    node[last] = value
+    return payload

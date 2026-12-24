@@ -9,6 +9,15 @@ from app.ingestion import ingest
 
 logger = logging.getLogger("uvicorn.error")
 TOPIC = "devices/+/telemetry"
+_client: mqtt.Client | None = None
+
+
+def publish_command(token: str, payload: dict) -> bool:
+    """Publie une commande. Retourne False si le broker est injoignable."""
+    if _client is None or not _client.is_connected():
+        return False
+    info = _client.publish(f"devices/{token}/commands", json.dumps(payload), qos=1)
+    return info.rc == mqtt.MQTT_ERR_SUCCESS
 
 
 def handle_message(topic: str, raw: bytes) -> int | None:
@@ -52,4 +61,6 @@ def start_mqtt() -> mqtt.Client | None:
     client.on_message = on_message
     client.connect_async(host, int(os.getenv("MQTT_BROKER_PORT", "1883")))
     client.loop_start()
+    global _client
+    _client = client
     return client

@@ -1,0 +1,45 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app import mqtt_adapter
+from app.database import get_db
+from app.models import Command, Device, DeviceProfile
+from app.routers.devices import get_device_or_404
+from app.schemas import CommandIn, CommandOut
+from app.security import get_current_user
+from app.translation import to_downlink
+
+router = APIRouter(prefix="/devices", tags=["commandes"])
+
+
+@router.post(
+    "/{device_id}/commands",
+    response_model=CommandOut,
+    status_code=201,
+    dependencies=[Depends(get_current_user)],
+)
+def send_command(
+    data: CommandIn,
+    device: Device = Depends(get_device_or_404),
+    db: Session = Depends(get_db),
+):
+    profile = db.get(DeviceProfile, device.profile_id)
+    if profile.device_type != "actuator":
+        raise HTTPException(409, "Ce device n'est pas un actionneur")
+    try:
+        payload = to_downlink(data.key, data.value, profile.mapping)
+    except ValueError as error:
+        raise HTTPException(422, str(error))
+    if not mqtt_adapter.publish_command(device.token, payload):
+        raise HTTPException(503, "Broker MQTT indisponible")
+
+    command = Command(
+        device_id=device.id,
+        name=data.key,
+        params={"value": data.value, "payload": payload},
+        status="sent",
+    )
+    db.add(command)
+    db.commit()
+    db.refresh(command)
+    return command
