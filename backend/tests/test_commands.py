@@ -59,4 +59,17 @@ def test_broker_down_is_reported(admin_client):
 
     response = admin_client.post(f"/devices/{device['id']}/commands", json={"key": "power", "value": True})
 
-    assert response.status_code == 503
+    assert response.status_code == 503 
+
+
+def test_returned_state_confirms_the_command(admin_client, published):
+    device = create_device(admin_client)
+    url = f"/devices/{device['id']}/commands"
+    admin_client.post(url, json={"key": "power", "value": True})
+    telemetry = f"/api/v1/{device['token']}/telemetry"
+
+    admin_client.post(telemetry, json={"relay": {"on": False}})
+    assert admin_client.get(url).json()[0]["status"] == "sent"
+
+    admin_client.post(telemetry, json={"relay": {"on": True}})
+    assert admin_client.get(url).json()[0]["status"] == "confirmed"

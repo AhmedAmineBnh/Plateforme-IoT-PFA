@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import mqtt_adapter
@@ -43,3 +44,13 @@ def send_command(
     db.commit()
     db.refresh(command)
     return command
+
+
+@router.get(
+    "/{device_id}/commands",
+    response_model=list[CommandOut],
+    dependencies=[Depends(get_current_user)],
+)
+def list_commands(device: Device = Depends(get_device_or_404), db: Session = Depends(get_db)):
+    query = select(Command).where(Command.device_id == device.id).order_by(Command.id.desc()).limit(20)
+    return db.scalars(query).all()
