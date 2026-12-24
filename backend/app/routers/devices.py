@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Device, DeviceProfile
 from app.schemas import DeviceIn, DeviceOut
+from app.security import require_admin
 
 router = APIRouter(prefix="/devices", tags=["devices"])
+admin_only = [Depends(require_admin)]
 
 
 def get_device_or_404(device_id: int, db: Session = Depends(get_db)) -> Device:
@@ -23,7 +25,7 @@ def check_profile(db: Session, profile_id: int) -> None:
         raise HTTPException(404, "Profil introuvable")
 
 
-@router.post("", response_model=DeviceOut, status_code=201)
+@router.post("", response_model=DeviceOut, status_code=201, dependencies=admin_only)
 def create_device(data: DeviceIn, db: Session = Depends(get_db)):
     check_profile(db, data.profile_id)
     device = Device(**data.model_dump(), token=token_hex(16))
@@ -33,17 +35,17 @@ def create_device(data: DeviceIn, db: Session = Depends(get_db)):
     return device
 
 
-@router.get("", response_model=list[DeviceOut])
+@router.get("", response_model=list[DeviceOut], dependencies=admin_only)
 def list_devices(db: Session = Depends(get_db)):
     return db.scalars(select(Device).order_by(Device.id)).all()
 
 
-@router.get("/{device_id}", response_model=DeviceOut)
+@router.get("/{device_id}", response_model=DeviceOut, dependencies=admin_only)
 def read_device(device: Device = Depends(get_device_or_404)):
     return device
 
 
-@router.put("/{device_id}", response_model=DeviceOut)
+@router.put("/{device_id}", response_model=DeviceOut, dependencies=admin_only)
 def update_device(
     data: DeviceIn,
     device: Device = Depends(get_device_or_404),
@@ -57,7 +59,7 @@ def update_device(
     return device
 
 
-@router.delete("/{device_id}", status_code=204)
+@router.delete("/{device_id}", status_code=204, dependencies=admin_only)
 def delete_device(
     device: Device = Depends(get_device_or_404),
     db: Session = Depends(get_db),

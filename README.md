@@ -90,6 +90,32 @@ Pour arrêter : `docker compose down`
 
 
 
+## Authentification de l’API (PIOT-26)
+
+Générez une clé JWT aléatoire depuis le terminal.
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Ajoutez `JWT_SECRET` avec cette valeur au fichier local `.env` à la racine du dépôt. Compose transmet la clé à l’API. Une clé absente ou trop courte rend la connexion indisponible (`503`).
+
+```powershell
+docker compose up -d --build
+Invoke-RestMethod http://localhost:8000/health
+```
+
+Lorsque `/health` renvoie `ok`, créez vos comptes avec des mots de passe choisis à l’invite interactive.
+
+```powershell
+docker compose exec api python -m app.create_user admin@example.test --role admin
+docker compose exec api python -m app.create_user user@example.test --role user
+```
+
+Connectez-vous au [frontend](http://localhost:5173/) ou essayez `POST /auth/login` dans [Swagger](http://localhost:8000/docs) avec votre e-mail et votre mot de passe en JSON. Collez la valeur `access_token` dans **Authorize** pour appeler `GET /auth/me`.
+
+Le JWT contient le rôle et expire après 30 minutes. L’API vérifie le rôle actuel du compte. Les opérations sur `/profiles` et `/devices` requièrent le rôle `admin`. Elles renvoient `401` si le jeton est absent ou invalide et `403` si le compte dispose du rôle `user`. Les équipements envoient leurs mesures avec leur propre jeton d’équipement.
+
 \## Méthode de travail
 
 

@@ -7,8 +7,8 @@ def send(client, device, value):
     client.post(f"/api/v1/{device['token']}/telemetry", json={"temperature": value})
 
 
-def test_new_measure_is_broadcast(client):
-    device = create_device(client, "A")
+def test_new_measure_is_broadcast(client, admin_client):
+    device = create_device(admin_client, "A")
 
     with client.websocket_connect("/ws/telemetry") as websocket:
         send(client, device, 21)
@@ -20,8 +20,9 @@ def test_new_measure_is_broadcast(client):
     assert message["ts"].endswith("+00:00")
 
 
-def test_stream_can_be_filtered_by_device(client):
-    first, second = create_device(client, "A"), create_device(client, "B")
+def test_stream_can_be_filtered_by_device(client, admin_client):
+    first = create_device(admin_client, "A")
+    second = create_device(admin_client, "B")
 
     with client.websocket_connect(f"/ws/telemetry?device_id={second['id']}") as websocket:
         send(client, first, 1)

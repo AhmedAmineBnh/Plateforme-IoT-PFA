@@ -26,6 +26,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://iot:iot_dev@postgres:5432/iot}
+      JWT_SECRET: ${JWT_SECRET:-}
       MQTT_HOST: mosquitto
     ports:
       - "127.0.0.1:8000:8000"
