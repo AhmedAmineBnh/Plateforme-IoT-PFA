@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 
 class MappingRule(BaseModel):
@@ -39,3 +39,19 @@ class DeviceOut(DeviceIn):
     token: str
     status: Literal["online", "offline"]
     last_seen: datetime | None
+
+
+class CommandIn(BaseModel):
+    key: str = Field(min_length=1, max_length=100)
+    value: StrictBool | Annotated[float, Field(strict=True, allow_inf_nan=False)]
+
+
+class CommandOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    device_id: int
+    name: str
+    params: dict
+    status: str
+    created_at: datetime

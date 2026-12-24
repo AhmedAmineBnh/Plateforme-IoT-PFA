@@ -126,3 +126,33 @@ Le JWT contient le rôle et expire après 30 minutes. L’API vérifie le rôle 
 
 3\. Une Pull Request relue par l'autre membre avant le merge dans `main`
 
+## Traduction des données
+
+Le `mapping` d’un profil indique où lire chaque mesure dans le message.
+
+```json
+{"temperature": {"path": "data.temp_c", "type": "number", "unit": "C", "min": -40, "max": 85}}
+```
+
+Les types acceptés sont `number` et `boolean`. Les mesures invalides sont rejetées et journalisées. Sans mapping, les valeurs numériques sont gardées telles quelles.
+
+## Temps réel
+
+Les nouvelles mesures sont diffusées sur `ws://localhost:8000/ws/telemetry` (filtre facultatif `?device_id=1`). Ce WebSocket n’est pas encore protégé.
+
+## Commandes des actionneurs
+
+- `POST /devices/{id}/commands` avec `{"key": "power", "value": true}` (connexion requise).
+- La commande est traduite avec le mapping puis publiée sur `devices/{token}/commands`.
+- L’actionneur renvoie son état sur `devices/{token}/telemetry` ; la commande passe de `sent` à `confirmed`.
+- `GET /devices/{id}/commands` liste les dernières commandes.
+
+## Simulateur
+
+```powershell
+python simulator/simulate.py --token <TOKEN>
+python simulator/simulate.py --token <TOKEN> --protocol http
+python simulator/simulate.py --token <TOKEN> --actuator
+```
+
+Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simulateur nécessite `paho-mqtt`.
