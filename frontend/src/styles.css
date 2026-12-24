@@ -268,7 +268,8 @@ button.sign-in-link {
   opacity: 0.75;
 }
 
-.profiles-heading {
+.profiles-heading,
+.devices-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -276,32 +277,39 @@ button.sign-in-link {
   gap: 1rem;
 }
 
-.profiles-layout {
+.profiles-layout,
+.devices-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 1.25rem;
 }
 
-.profiles-layout-editing {
+.profiles-layout-editing,
+.devices-layout-editing {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
 }
 
 .profiles-list,
-.profile-form-panel {
+.devices-list,
+.profile-form-panel,
+.device-form-panel {
   min-width: 0;
 }
 
-.profiles-list > .profiles-secondary {
+.profiles-list > .profiles-secondary,
+.devices-list > .devices-secondary {
   margin-top: 0.9rem;
 }
 
-.profiles-table-scroll {
+.profiles-table-scroll,
+.devices-table-scroll {
   max-width: 100%;
   overflow-x: auto;
 }
 
-.profiles-table {
+.profiles-table,
+.devices-table {
   width: 100%;
   min-width: 28rem;
   border-collapse: collapse;
@@ -309,21 +317,25 @@ button.sign-in-link {
 }
 
 .profiles-table th,
-.profiles-table td {
+.profiles-table td,
+.devices-table th,
+.devices-table td {
   padding: 0.65rem 0.55rem;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 
-.profiles-table thead th {
+.profiles-table thead th,
+.devices-table thead th {
   color: var(--muted);
   background: #f3f7f7;
   font-size: 0.875rem;
   font-weight: 650;
 }
 
-.profiles-table tbody tr:last-child > * {
+.profiles-table tbody tr:last-child > *,
+.devices-table tbody tr:last-child > * {
   border-bottom: 0;
 }
 
@@ -344,7 +356,8 @@ button.sign-in-link {
   white-space: pre-wrap;
 }
 
-.profiles-actions {
+.profiles-actions,
+.devices-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -353,7 +366,10 @@ button.sign-in-link {
 
 .profiles-primary,
 .profiles-secondary,
-.profiles-danger {
+.profiles-danger,
+.devices-primary,
+.devices-secondary,
+.devices-danger {
   min-height: 2.5rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
@@ -365,74 +381,134 @@ button.sign-in-link {
   cursor: pointer;
 }
 
-.profiles-primary {
+.profiles-primary,
+.devices-primary {
   border-color: var(--accent);
   color: #fff;
   background: var(--accent);
 }
 
-.profiles-primary:enabled:hover {
+.profiles-primary:enabled:hover,
+.devices-primary:enabled:hover {
   background: #0d5149;
 }
 
-.profiles-secondary:enabled:hover {
+.profiles-secondary:enabled:hover,
+.devices-secondary:enabled:hover {
   background: #f3f7f7;
 }
 
-.profiles-danger {
+.profiles-danger,
+.devices-danger {
   border-color: #e8c6c7;
   color: #a51b23;
 }
 
-.profiles-danger:enabled:hover {
+.profiles-danger:enabled:hover,
+.devices-danger:enabled:hover {
   background: #fff3f2;
 }
 
 .profiles-primary:disabled,
 .profiles-secondary:disabled,
-.profiles-danger:disabled {
+.profiles-danger:disabled,
+.devices-primary:disabled,
+.devices-secondary:disabled,
+.devices-danger:disabled {
   cursor: default;
   opacity: 0.65;
 }
 
 .profiles-error,
-.status-panel .profiles-error {
+.devices-error,
+.status-panel .profiles-error,
+.status-panel .devices-error {
   color: #a51b23;
 }
 
-.profiles-notice {
+.profiles-notice,
+.devices-notice {
   color: var(--accent);
 }
 
 .profiles-heading + .profiles-error,
-.profiles-heading + .profiles-notice {
+.profiles-heading + .profiles-notice,
+.devices-heading + .devices-error,
+.devices-heading + .devices-notice,
+.devices-profile-guidance {
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
   border-radius: 0.5rem;
 }
 
-.profiles-heading + .profiles-error {
+.profiles-heading + .profiles-error,
+.devices-heading + .devices-error {
   background: #fff3f2;
 }
 
-.profiles-heading + .profiles-notice {
+.profiles-heading + .profiles-notice,
+.devices-heading + .devices-notice {
   background: var(--accent-soft);
 }
 
-.profile-form-panel h2 {
+.device-token {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  background: #f3f7f7;
+  overflow-wrap: anywhere;
+}
+
+.device-status {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 1rem;
+  color: var(--muted);
+  background: #eef2f4;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.device-status-online {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.devices-profile-guidance {
+  color: var(--muted);
+  background: #edf3f4;
+  line-height: 1.5;
+}
+
+.devices-profile-guidance a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.device-form-fields .devices-profile-guidance {
+  margin: 0;
+}
+
+.profile-form-panel h2,
+.device-form-panel h2 {
   margin: 0 0 1rem;
   font-size: 1.2rem;
 }
 
 .profile-form,
 .profile-form-fields,
-.profile-data-keys {
+.profile-data-keys,
+.device-form,
+.device-form-fields {
   display: grid;
   gap: 1rem;
 }
 
 .profile-form-fields,
-.profile-data-keys {
+.profile-data-keys,
+.device-form-fields {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -445,7 +521,8 @@ button.sign-in-link {
   gap: 0.85rem;
 }
 
-.profile-field {
+.profile-field,
+.device-field {
   display: grid;
   min-width: 0;
   gap: 0.35rem;
@@ -454,7 +531,9 @@ button.sign-in-link {
 
 .profile-field input,
 .profile-field select,
-.profile-field textarea {
+.profile-field textarea,
+.device-field input,
+.device-field select {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.5rem 0.6rem;
@@ -472,7 +551,12 @@ button.sign-in-link {
   line-height: 1.45;
 }
 
-.profile-field [aria-invalid='true'] {
+.device-field select {
+  min-width: 0;
+}
+
+.profile-field [aria-invalid='true'],
+.device-field [aria-invalid='true'] {
   border-color: #a51b23;
 }
 
@@ -516,7 +600,12 @@ button.sign-in-link {
 .profiles-primary:focus-visible,
 .profiles-secondary:focus-visible,
 .profiles-danger:focus-visible,
-.profile-field :is(input, select, textarea):focus-visible {
+.devices-table-scroll:focus-visible,
+.devices-primary:focus-visible,
+.devices-secondary:focus-visible,
+.devices-danger:focus-visible,
+.profile-field :is(input, select, textarea):focus-visible,
+.device-field :is(input, select):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

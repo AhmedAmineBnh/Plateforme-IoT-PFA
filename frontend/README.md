@@ -17,7 +17,7 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 | `/` | Redirection vers la connexion ou l’accueil selon le rôle |
 | `/admin` | Accueil de l’administration |
 | `/admin/profils` | Liste et gestion des profils |
-| `/admin/equipements` | Équipements |
+| `/admin/equipements` | Liste et gestion des équipements |
 | `/admin/tableaux-de-bord` | Tableaux de bord |
 | `/app` | Pages de l’utilisateur |
 | `/login` | Formulaire de connexion |
@@ -50,3 +50,7 @@ Une réponse `401` à une requête authentifiée ou une déconnexion ramène l�
 ## Profils d’équipements (PIOT-30)
 
 Le formulaire gère le type, le protocole, les clés de données et le mapping via `/profiles`. Saisir le mapping sous forme d’objet JSON. `{}` représente un mapping vide.
+
+## Équipements (PIOT-58)
+
+Rattacher chaque équipement à un profil existant. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
