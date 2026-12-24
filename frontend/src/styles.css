@@ -268,6 +268,259 @@ button.sign-in-link {
   opacity: 0.75;
 }
 
+.profiles-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.profiles-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.profiles-layout-editing {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+}
+
+.profiles-list,
+.profile-form-panel {
+  min-width: 0;
+}
+
+.profiles-list > .profiles-secondary {
+  margin-top: 0.9rem;
+}
+
+.profiles-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.profiles-table {
+  width: 100%;
+  min-width: 28rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.profiles-table th,
+.profiles-table td {
+  padding: 0.65rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.profiles-table thead th {
+  color: var(--muted);
+  background: #f3f7f7;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.profiles-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.profiles-key-list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profiles-key-list code {
+  display: inline-block;
+  min-width: 0.75rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  background: #f3f7f7;
+  white-space: pre-wrap;
+}
+
+.profiles-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.profiles-primary,
+.profiles-secondary,
+.profiles-danger {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profiles-primary {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+}
+
+.profiles-primary:enabled:hover {
+  background: #0d5149;
+}
+
+.profiles-secondary:enabled:hover {
+  background: #f3f7f7;
+}
+
+.profiles-danger {
+  border-color: #e8c6c7;
+  color: #a51b23;
+}
+
+.profiles-danger:enabled:hover {
+  background: #fff3f2;
+}
+
+.profiles-primary:disabled,
+.profiles-secondary:disabled,
+.profiles-danger:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.profiles-error,
+.status-panel .profiles-error {
+  color: #a51b23;
+}
+
+.profiles-notice {
+  color: var(--accent);
+}
+
+.profiles-heading + .profiles-error,
+.profiles-heading + .profiles-notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.5rem;
+}
+
+.profiles-heading + .profiles-error {
+  background: #fff3f2;
+}
+
+.profiles-heading + .profiles-notice {
+  background: var(--accent-soft);
+}
+
+.profile-form-panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+}
+
+.profile-form,
+.profile-form-fields,
+.profile-data-keys {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-form-fields,
+.profile-data-keys {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-form-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.85rem;
+}
+
+.profile-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.profile-field input,
+.profile-field select,
+.profile-field textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #81939d;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 400;
+}
+
+.profile-field textarea {
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+  line-height: 1.45;
+}
+
+.profile-field [aria-invalid='true'] {
+  border-color: #a51b23;
+}
+
+.profile-mapping-example {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.profile-mapping-example summary {
+  cursor: pointer;
+}
+
+.profile-mapping-example code {
+  display: block;
+  margin-top: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-data-keys {
+  gap: 0.6rem;
+}
+
+.profile-data-keys legend {
+  padding: 0;
+  margin-bottom: 0.55rem;
+  font-weight: 600;
+}
+
+.profile-data-keys > button {
+  justify-self: start;
+}
+
+.profile-key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.profiles-table-scroll:focus-visible,
+.profiles-primary:focus-visible,
+.profiles-secondary:focus-visible,
+.profiles-danger:focus-visible,
+.profile-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 @media (max-width: 48rem) {
   .app-shell {
     grid-template: auto auto 1fr / minmax(0, 1fr);

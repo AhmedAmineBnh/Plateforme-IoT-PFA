@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
 import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
 import { LoginPage } from './pages/LoginPage';
+import { ProfilesPage } from './pages/ProfilesPage';
 
 const adminSections = [
   {
@@ -169,9 +170,9 @@ export function App() {
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
             <Route index element={<AdminOverview />} />
             {adminSections.map(({ path, title }) => (
-              <Route key={path} path={path} element={(
-                <StatusPage title={title} message="Ce module est en cours de préparation." />
-              )} />
+              <Route key={path} path={path} element={path === 'profils'
+                ? <ProfilesPage />
+                : <StatusPage title={title} message="Ce module est en cours de préparation." />} />
             ))}
           </Route>
         </Route>

@@ -3,7 +3,7 @@ import { getAccessToken, setAccessToken } from './token';
 const baseUrl: string | undefined = import.meta.env.VITE_API_BASE_URL;
 
 export class ApiError extends Error {
-  constructor(public readonly status: number) {
+  constructor(public readonly status: number, public readonly response?: Response) {
     super(`API request failed (${status})`);
     this.name = 'ApiError';
   }
@@ -31,7 +31,7 @@ export async function apiRequest(path: `/${string}`, options: RequestInit = {}) 
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status);
+    throw new ApiError(response.status, response);
   }
 
   return response;
