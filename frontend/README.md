@@ -16,7 +16,7 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 | --- | --- |
 | `/` | Redirection vers la connexion ou l’accueil selon le rôle |
 | `/admin` | Accueil de l’administration |
-| `/admin/profils` | Profils |
+| `/admin/profils` | Liste et gestion des profils |
 | `/admin/equipements` | Équipements |
 | `/admin/tableaux-de-bord` | Tableaux de bord |
 | `/app` | Pages de l’utilisateur |
@@ -46,3 +46,7 @@ Le formulaire utilise le contrat d’API suivant, à valider avec le backend lor
 | `GET /auth/me` | Envoie le jeton Bearer et lit le rôle `admin` ou `user` |
 
 Une réponse `401` à une requête authentifiée ou une déconnexion ramène l’utilisateur au formulaire. L’API contrôle les permissions sur les données et les opérations.
+
+## Profils d’équipements (PIOT-30)
+
+Le formulaire gère le type, le protocole, les clés de données et le mapping via `/profiles`. Saisir le mapping sous forme d’objet JSON. `{}` représente un mapping vide.
