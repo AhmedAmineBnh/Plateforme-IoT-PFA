@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
 import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
+import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilesPage } from './pages/ProfilesPage';
 
@@ -10,11 +11,13 @@ const adminSections = [
     path: 'profils',
     title: 'Profils',
     description: 'Définir les types d’équipements et leurs données.',
+    page: <ProfilesPage />,
   },
   {
     path: 'equipements',
     title: 'Équipements',
     description: 'Rattacher les capteurs et les actionneurs à un profil.',
+    page: <DevicesPage />,
   },
   {
     path: 'tableaux-de-bord',
@@ -169,10 +172,10 @@ export function App() {
           )} />
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
             <Route index element={<AdminOverview />} />
-            {adminSections.map(({ path, title }) => (
-              <Route key={path} path={path} element={path === 'profils'
-                ? <ProfilesPage />
-                : <StatusPage title={title} message="Ce module est en cours de préparation." />} />
+            {adminSections.map(({ path, title, page }) => (
+              <Route key={path} path={path} element={page ?? (
+                <StatusPage title={title} message="Ce module est en cours de préparation." />
+              )} />
             ))}
           </Route>
         </Route>
