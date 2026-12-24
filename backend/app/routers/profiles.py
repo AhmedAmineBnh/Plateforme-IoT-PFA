@@ -6,8 +6,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Device, DeviceProfile
 from app.schemas import ProfileIn, ProfileOut
+from app.security import require_admin
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
+admin_only = [Depends(require_admin)]
 
 
 def get_profile_or_404(profile_id: int, db: Session = Depends(get_db)) -> DeviceProfile:
@@ -28,22 +30,22 @@ def save(db: Session, profile: DeviceProfile) -> DeviceProfile:
     return profile
 
 
-@router.post("", response_model=ProfileOut, status_code=201)
+@router.post("", response_model=ProfileOut, status_code=201, dependencies=admin_only)
 def create_profile(data: ProfileIn, db: Session = Depends(get_db)):
     return save(db, DeviceProfile(**data.model_dump()))
 
 
-@router.get("", response_model=list[ProfileOut])
+@router.get("", response_model=list[ProfileOut], dependencies=admin_only)
 def list_profiles(db: Session = Depends(get_db)):
     return db.scalars(select(DeviceProfile).order_by(DeviceProfile.id)).all()
 
 
-@router.get("/{profile_id}", response_model=ProfileOut)
+@router.get("/{profile_id}", response_model=ProfileOut, dependencies=admin_only)
 def read_profile(profile: DeviceProfile = Depends(get_profile_or_404)):
     return profile
 
 
-@router.put("/{profile_id}", response_model=ProfileOut)
+@router.put("/{profile_id}", response_model=ProfileOut, dependencies=admin_only)
 def update_profile(
     data: ProfileIn,
     profile: DeviceProfile = Depends(get_profile_or_404),
@@ -54,7 +56,7 @@ def update_profile(
     return save(db, profile)
 
 
-@router.delete("/{profile_id}", status_code=204)
+@router.delete("/{profile_id}", status_code=204, dependencies=admin_only)
 def delete_profile(
     profile: DeviceProfile = Depends(get_profile_or_404),
     db: Session = Depends(get_db),
