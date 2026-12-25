@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import models  # noqa: F401  (enregistre les tables)
 from app.database import Base, engine
 from app.mqtt_adapter import start_mqtt
-from app.routers import auth, commands, devices, ingest, profiles, stream
+from app.routers import auth, commands, devices, ingest, profiles, rules, stream
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app.include_router(profiles.router)
 app.include_router(devices.router)
 app.include_router(commands.router)
 app.include_router(ingest.router)
+app.include_router(rules.router)
 app.include_router(stream.router)
 
 

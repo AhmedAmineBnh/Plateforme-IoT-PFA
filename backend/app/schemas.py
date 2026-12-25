@@ -55,3 +55,28 @@ class CommandOut(BaseModel):
     params: dict
     status: str
     created_at: datetime
+
+
+class RuleIn(BaseModel):
+    profile_id: int
+    data_key: str = Field(min_length=1, max_length=100)
+    operator: Literal[">", "<", "="]
+    threshold: float = Field(allow_inf_nan=False)
+    enabled: bool = True
+
+
+class RuleOut(RuleIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+class AlarmOut(BaseModel):
+    id: int
+    device_id: int
+    device_name: str
+    data_key: str
+    operator: str
+    threshold: float
+    value: float
+    created_at: datetime

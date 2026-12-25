@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.alarms import evaluate_rules
 from app.models import Command, Device, DeviceProfile
 from app.realtime import publish
 from app.telemetry_repository import SqlTelemetryRepository
@@ -38,6 +39,7 @@ def ingest(db: Session, token: str, payload: dict) -> int | None:
         publish({"device_id": device.id, "key": key, "value": value, "ts": ts.isoformat()})
 
     confirm_commands(db, device.id, measures)
+    evaluate_rules(db, device, measures)
     device.last_seen = datetime.now(timezone.utc)
     db.commit()
     return len(measures)
