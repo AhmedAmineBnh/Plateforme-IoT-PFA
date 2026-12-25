@@ -156,3 +156,11 @@ python simulator/simulate.py --token <TOKEN> --actuator
 ```
 
 Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simulateur nécessite `paho-mqtt`.
+
+## Règles de seuil et alarmes
+
+- `POST /rules` (admin) : `{"profile_id": 1, "data_key": "temperature", "operator": ">", "threshold": 30}`
+- Opérateurs acceptés : `>`, `<`, `=`.
+- Chaque mesure qui respecte la condition d’une règle crée une alarme.
+- `GET /alarms` (admin) liste les 100 dernières alarmes, affichées dans la page **Alarmes**.
+- `DELETE /rules/{id}` supprime une règle et ses alarmes.
