@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
 import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
+import { AlarmsPage } from './pages/AlarmsPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilesPage } from './pages/ProfilesPage';
@@ -18,6 +19,12 @@ const adminSections = [
     title: 'Équipements',
     description: 'Rattacher les capteurs et les actionneurs à un profil.',
     page: <DevicesPage />,
+  },
+    {
+    path: 'alarmes',
+    title: 'Alarmes',
+    description: 'Suivre les dépassements de seuil.',
+    page: <AlarmsPage />,
   },
   {
     path: 'tableaux-de-bord',
