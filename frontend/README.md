@@ -54,3 +54,9 @@ Le formulaire gère le type, le protocole, les clés de données et le mapping v
 ## Équipements (PIOT-58)
 
 Rattacher chaque équipement à un profil existant. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
+
+## Commande d’un actionneur (PIOT-36)
+
+Dans **Équipements**, choisir un actionneur et une clé dans **Commander un actionneur**, puis cliquer sur **ON** ou **OFF**. Pour un profil avec un mapping, les clés de type `boolean` apparaissent dans la liste. Avec un mapping vide, le widget propose les clés déclarées ou permet d’en saisir une si aucune n’est déclarée.
+
+Pour un essai, utiliser un profil actionneur MQTT avec le mapping `{"power":{"path":"relay.on","type":"boolean"}}`. Lancer le [simulateur](../README.md#simulateur) en mode `--actuator` avec le jeton de l’équipement, puis choisir la commande `power`. Le message **Commande envoyée** indique que l’API a accepté l’envoi.

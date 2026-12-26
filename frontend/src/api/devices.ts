@@ -32,3 +32,11 @@ export async function saveDevice(input: DeviceInput, id?: number): Promise<Devic
 export async function deleteDevice(id: number): Promise<void> {
   await apiRequest(`/devices/${id}`, { method: 'DELETE' });
 }
+
+export async function sendDeviceCommand(deviceId: number, key: string, value: boolean): Promise<void> {
+  await apiRequest(`/devices/${deviceId}/commands`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, value }),
+  });
+}
