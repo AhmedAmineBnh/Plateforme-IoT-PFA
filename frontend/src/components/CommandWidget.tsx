@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ApiError } from '../api/client';
 import { sendDeviceCommand } from '../api/devices';
+import { useActuatorState } from '../hooks/useActuatorState';
+import { ActuatorState } from './ActuatorState';
 
 type CommandResult =
   | { status: 'sending' }
@@ -21,10 +23,12 @@ export function CommandWidget({ deviceId, commandKey, disabled = false, onSendin
   onSendingChange?: (sending: boolean) => void;
 }) {
   const [result, setResult] = useState<CommandResult | null>(null);
+  const actuator = useActuatorState(deviceId, commandKey);
   const sending = result?.status === 'sending';
   const feedback = result && result.status !== 'sending' &&
     result.deviceId === deviceId && result.commandKey === commandKey ? result : null;
-  const canSend = !disabled && !sending && deviceId !== undefined && commandKey.length > 0;
+  const canSend = !disabled && !sending && deviceId !== undefined && commandKey.length > 0 &&
+    actuator.stream !== 'connecting';
 
   async function send(value: boolean) {
     if (!canSend || deviceId === undefined) return;
@@ -46,6 +50,7 @@ export function CommandWidget({ deviceId, commandKey, disabled = false, onSendin
 
   return (
     <div className="actuator-command-widget">
+      {deviceId !== undefined && commandKey && <ActuatorState stream={actuator.stream} reading={actuator.reading} />}
       <div className="devices-actions" role="group" aria-label="Envoyer une commande ON/OFF">
         <button type="button" className="devices-primary" disabled={!canSend} onClick={() => void send(true)}>ON</button>
         <button type="button" className="devices-secondary" disabled={!canSend} onClick={() => void send(false)}>OFF</button>

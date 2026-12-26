@@ -9,11 +9,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path: `/${string}`, options: RequestInit = {}) {
+export function getApiUrl(path: `/${string}`): string {
   if (!baseUrl) {
     throw new Error('Set VITE_API_BASE_URL in frontend/.env.local');
   }
 
+  return `${baseUrl.replace(/\/+$/, '')}${path}`;
+}
+
+export async function apiRequest(path: `/${string}`, options: RequestInit = {}) {
+  const url = getApiUrl(path);
   const token = getAccessToken();
   const headers = new Headers(options.headers);
 
@@ -21,7 +26,7 @@ export async function apiRequest(path: `/${string}`, options: RequestInit = {}) 
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+  const response = await fetch(url, {
     ...options,
     headers,
   });
