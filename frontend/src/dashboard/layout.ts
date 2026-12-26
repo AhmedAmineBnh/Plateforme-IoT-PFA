@@ -1,5 +1,5 @@
 import { bottom, getFirstCollision, type LayoutItem } from 'react-grid-layout';
-import type { ActuatorSelection } from '../components/ActuatorCommandControls';
+import type { DeviceBinding } from '../api/devices';
 
 export const widgetTypes = {
   switch: { label: 'Commande', height: 7 },
@@ -12,7 +12,7 @@ export type GridSize = keyof typeof gridColumns;
 export type WidgetType = keyof typeof widgetTypes;
 export type Geometry = Pick<LayoutItem, 'x' | 'y' | 'w' | 'h'>;
 
-export type WidgetDraft = ActuatorSelection & {
+export type WidgetDraft = DeviceBinding & {
   id: string;
   type: WidgetType;
   layout: Record<GridSize, Geometry>;

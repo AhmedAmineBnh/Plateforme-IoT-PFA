@@ -3,30 +3,34 @@ import { GridLayout, getFirstCollision, noCompactor, useContainerWidth, type Lay
 import { MAX_GRID_ROWS } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import { listDevices } from '../api/devices';
+import { listDevices, type DeviceBinding } from '../api/devices';
 import { listProfiles } from '../api/profiles';
 import {
-  ActuatorCommandControls, getActuatorOptions, type ActuatorOption, type ActuatorSelection,
+  ActuatorCommandControls, getActuatorOptions, type ActuatorOption,
 } from '../components/ActuatorCommandControls';
 import {
   gridColumns, gridItem, gridSize, widgetTypes, type Geometry, type GridSize, type WidgetDraft, type WidgetType,
 } from '../dashboard/layout';
+import { getMeasurementSources, type MeasurementSource } from '../dashboard/measurementSources';
+import { MeasurementSourceFields } from '../dashboard/MeasurementSourceFields';
 import { useDashboardPages } from '../dashboard/useDashboardPages';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
-type ActuatorCatalog = { status: 'loading' | 'error' } | { status: 'ready'; actuators: ActuatorOption[] };
+type DeviceCatalog = { status: 'loading' | 'error' } | {
+  status: 'ready'; actuators: ActuatorOption[]; measurements: MeasurementSource[];
+};
 
 const widgetCompactor = { ...noCompactor, preventCollision: true };
 const dashboardDrag = { handle: '.dashboard-drag-handle', allowMobileScroll: true };
 
 function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, onRemove, onBind }: {
   widget: WidgetDraft;
-  catalog: ActuatorCatalog;
+  catalog: DeviceCatalog;
   disabled: boolean;
   onRetry: () => void;
   onConfigure: (trigger: HTMLButtonElement) => void;
   onRemove: () => void;
-  onBind: (selection: ActuatorSelection) => void;
+  onBind: (selection: DeviceBinding) => void;
 }) {
   const [sending, setSending] = useState(false);
   const { label } = widgetTypes[widget.type];
@@ -38,23 +42,20 @@ function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, 
         <h2>{label}</h2>
       </div>
       <div className="dashboard-widget-content">
-        {widget.type === 'switch' ? (
+        {catalog.status === 'loading' && <p role="status">Chargement des équipements…</p>}
+        {catalog.status === 'error' && (
           <>
-            {catalog.status === 'loading' && <p role="status">Chargement des actionneurs…</p>}
-            {catalog.status === 'error' && (
-              <>
-                <p className="devices-error" role="alert">Impossible de charger les actionneurs.</p>
-                <button type="button" className="devices-secondary" onClick={onRetry}>Réessayer</button>
-              </>
-            )}
-            {catalog.status === 'ready' && (
-              <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
-                onSelectionChange={onBind} onSendingChange={setSending} />
-            )}
+            <p className="devices-error" role="alert">Impossible de charger les équipements.</p>
+            <button type="button" className="devices-secondary" onClick={onRetry}>Réessayer</button>
           </>
-        ) : (
-          <p>{widget.type === 'line' ? 'Aucune série liée.' : 'Aucune mesure liée.'}</p>
         )}
+        {catalog.status === 'ready' && (widget.type === 'switch' ? (
+          <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
+            onSelectionChange={onBind} onSendingChange={setSending} />
+        ) : (
+          <MeasurementSourceFields sources={catalog.measurements} selection={widget} disabled={disabled}
+            onSelectionChange={onBind} />
+        ))}
       </div>
       <div className="dashboard-widget-actions">
         <button type="button" className="devices-secondary" disabled={disabled}
@@ -74,7 +75,7 @@ export function DashboardEditorPage() {
   const [widgetType, setWidgetType] = useState<WidgetType>('switch');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [interactionSize, setInteractionSize] = useState<GridSize | null>(null);
-  const [catalog, setCatalog] = useState<ActuatorCatalog>({ status: 'loading' });
+  const [catalog, setCatalog] = useState<DeviceCatalog>({ status: 'loading' });
   const [catalogRequest, setCatalogRequest] = useState(0);
   const geometryTrigger = useRef<HTMLButtonElement | null>(null);
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
@@ -91,7 +92,12 @@ export function DashboardEditorPage() {
     const controller = new AbortController();
     Promise.all([listDevices(controller.signal), listProfiles(controller.signal)])
       .then(([devices, profiles]) => {
-        if (!controller.signal.aborted) setCatalog({ status: 'ready', actuators: getActuatorOptions(devices, profiles) });
+        if (controller.signal.aborted) return;
+        setCatalog({
+          status: 'ready',
+          actuators: getActuatorOptions(devices, profiles),
+          measurements: getMeasurementSources(devices, profiles),
+        });
       })
       .catch(() => {
         if (!controller.signal.aborted) setCatalog({ status: 'error' });

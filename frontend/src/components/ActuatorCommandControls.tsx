@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import type { Device } from '../api/devices';
+import type { Device, DeviceBinding } from '../api/devices';
 import type { Profile } from '../api/profiles';
 import { CommandWidget } from './CommandWidget';
-
-export type ActuatorSelection = { device_id: number | null; data_key: string | null };
 
 export type ActuatorOption = {
   id: number;
@@ -36,8 +34,8 @@ export function getActuatorOptions(devices: Device[], profiles: Profile[]): Actu
 
 export function ActuatorCommandControls({ actuators, selection, onSelectionChange, disabled = false, onSendingChange }: {
   actuators: ActuatorOption[];
-  selection: ActuatorSelection;
-  onSelectionChange: (next: ActuatorSelection) => void;
+  selection: DeviceBinding;
+  onSelectionChange: (next: DeviceBinding) => void;
   disabled?: boolean;
   onSendingChange?: (sending: boolean) => void;
 }) {

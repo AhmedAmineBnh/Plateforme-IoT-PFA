@@ -449,6 +449,12 @@ button.sign-in-link {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 
+.measurement-source-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.65rem;
+}
+
 .dashboard-widget-actions {
   display: flex;
   flex-wrap: wrap;

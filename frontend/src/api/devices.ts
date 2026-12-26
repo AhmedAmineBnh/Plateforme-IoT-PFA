@@ -5,6 +5,8 @@ export type DeviceInput = {
   profile_id: number;
 };
 
+export type DeviceBinding = { device_id: number | null; data_key: string | null };
+
 export type Device = DeviceInput & {
   id: number;
   token: string;
