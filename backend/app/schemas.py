@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
 
 
 class MappingRule(BaseModel):
@@ -80,3 +80,68 @@ class AlarmOut(BaseModel):
     threshold: float
     value: float
     created_at: datetime
+
+
+WIDGET_COLUMNS = {"wide": (12, 4), "medium": (6, 3), "narrow": (1, 1)}
+MAX_WIDGET_ROWS = 10_000
+
+
+class WidgetGeometry(BaseModel):
+    x: int = Field(strict=True, ge=0)
+    y: int = Field(strict=True, ge=0)
+    w: int = Field(strict=True, ge=1)
+    h: int = Field(strict=True, ge=3)
+
+
+class WidgetLayout(BaseModel):
+    wide: WidgetGeometry
+    medium: WidgetGeometry
+    narrow: WidgetGeometry
+
+    @model_validator(mode="after")
+    def check_bounds(self) -> Self:
+        for size, (columns, min_width) in WIDGET_COLUMNS.items():
+            rect = getattr(self, size)
+            if rect.w < min_width or rect.x + rect.w > columns or rect.y + rect.h > MAX_WIDGET_ROWS:
+                raise ValueError(f"Position ou taille hors limites pour la grille {size}")
+        return self
+
+
+class WidgetData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    type: Literal["switch", "value", "line"]
+    device_id: Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)] | None
+    data_key: Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"^[^\x00]*$")] | None
+    layout: WidgetLayout
+
+
+class PageIn(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150, pattern=r"^[^\x00]*$")]
+    widgets: list[WidgetData]
+
+    @model_validator(mode="after")
+    def check_overlaps(self) -> Self:
+        for size in WIDGET_COLUMNS:
+            # Each set bit marks an occupied column in that row.
+            occupied_rows: dict[int, int] = {}
+            for widget in self.widgets:
+                rect = getattr(widget.layout, size)
+                columns = ((1 << rect.w) - 1) << rect.x
+                for row in range(rect.y, rect.y + rect.h):
+                    occupied = occupied_rows.get(row, 0)
+                    if occupied & columns:
+                        raise ValueError(f"Des widgets se chevauchent dans la grille {size}")
+                    occupied_rows[row] = occupied | columns
+        return self
+
+
+class PageSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+
+
+class PageDetail(PageSummary):
+    widgets: list[WidgetData]

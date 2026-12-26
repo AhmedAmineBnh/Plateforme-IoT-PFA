@@ -164,3 +164,18 @@ Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simul
 - Chaque mesure qui respecte la condition d’une règle crée une alarme.
 - `GET /alarms` (admin) liste les 100 dernières alarmes, affichées dans la page **Alarmes**.
 - `DELETE /rules/{id}` supprime une règle et ses alarmes.
+
+## API des tableaux de bord (PIOT-40)
+
+Les routes `/pages` exigent un JWT avec le rôle `admin`. Elles utilisent les tables `pages` et `widgets` existantes.
+
+| Requête | Opération |
+| --- | --- |
+| `GET /pages` | Liste les pages avec leur `id` et leur `title`. |
+| `POST /pages` | Crée une page et enregistre ses widgets. |
+| `GET /pages/{id}` | Renvoie le titre et les widgets de la page. |
+| `PUT /pages/{id}` | Remplace le titre et la configuration des widgets dans une même transaction. |
+
+`POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`line`, `value` ou `switch`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
+
+La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. L’attribution des pages et l’accès des utilisateurs relèvent de PIOT-20.

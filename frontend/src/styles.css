@@ -344,6 +344,28 @@ button.sign-in-link {
   align-items: end;
 }
 
+.dashboard-persistence {
+  display: grid;
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+}
+
+.dashboard-page-field {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+}
+
+.dashboard-persistence .dashboard-saved {
+  color: var(--accent);
+}
+
 .dashboard-grid-region {
   min-width: 0;
 }

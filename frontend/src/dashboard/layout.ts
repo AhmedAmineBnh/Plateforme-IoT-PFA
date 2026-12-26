@@ -18,6 +18,8 @@ export type WidgetDraft = ActuatorSelection & {
   layout: Record<GridSize, Geometry>;
 };
 
+export type DashboardDraft = { title: string; widgets: WidgetDraft[] };
+
 export function gridSize(width: number): GridSize {
   if (width >= 800) return 'wide';
   if (width >= 560) return 'medium';

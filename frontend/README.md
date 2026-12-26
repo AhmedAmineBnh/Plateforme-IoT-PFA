@@ -71,4 +71,10 @@ Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les bouton
 
 Dans **Tableaux de bord**, choisir un type puis cliquer sur **Ajouter un widget**. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
 
-Le widget **Commande** utilise les actionneurs existants et affiche leur état renvoyé. **Valeur** et **Courbe** réservent leur emplacement pour les widgets de mesure de PIOT-19. Le brouillon reste en mémoire sur cette page, avec une disposition par largeur d’écran. La sauvegarde via l’API relève de PIOT-40.
+Le widget **Commande** utilise les actionneurs existants et affiche leur état renvoyé. **Valeur** et **Courbe** réservent leur emplacement pour les widgets de mesure de PIOT-19. Chaque tableau de bord possède une disposition pour les écrans larges, moyens et étroits.
+
+## Enregistrement des tableaux de bord (PIOT-40)
+
+Dans **Tableaux de bord**, donner un nom au brouillon, ajouter les widgets, puis cliquer sur **Enregistrer**. Pour reprendre une page, la sélectionner dans **Tableaux de bord enregistrés** et cliquer sur **Ouvrir**. Les enregistrements suivants mettent à jour la page ouverte. **Nouveau** reprend avec un brouillon vide.
+
+L’enregistrement conserve le nom, l’ordre des widgets, leurs équipements et clés, ainsi que les trois dispositions. Après un rechargement du navigateur, se reconnecter et rouvrir la page enregistrée. Si l’enregistrement échoue pendant que la session reste ouverte, le brouillon reste disponible dans l’éditeur.

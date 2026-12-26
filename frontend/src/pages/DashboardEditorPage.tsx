@@ -9,8 +9,9 @@ import {
   ActuatorCommandControls, getActuatorOptions, type ActuatorOption, type ActuatorSelection,
 } from '../components/ActuatorCommandControls';
 import {
-  createWidget, gridColumns, gridItem, gridSize, widgetTypes, type Geometry, type GridSize, type WidgetDraft, type WidgetType,
+  gridColumns, gridItem, gridSize, widgetTypes, type Geometry, type GridSize, type WidgetDraft, type WidgetType,
 } from '../dashboard/layout';
+import { useDashboardPages } from '../dashboard/useDashboardPages';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
 type ActuatorCatalog = { status: 'loading' | 'error' } | { status: 'ready'; actuators: ActuatorOption[] };
@@ -18,9 +19,10 @@ type ActuatorCatalog = { status: 'loading' | 'error' } | { status: 'ready'; actu
 const widgetCompactor = { ...noCompactor, preventCollision: true };
 const dashboardDrag = { handle: '.dashboard-drag-handle', allowMobileScroll: true };
 
-function DashboardWidgetCard({ widget, catalog, onRetry, onConfigure, onRemove, onBind }: {
+function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, onRemove, onBind }: {
   widget: WidgetDraft;
   catalog: ActuatorCatalog;
+  disabled: boolean;
   onRetry: () => void;
   onConfigure: (trigger: HTMLButtonElement) => void;
   onRemove: () => void;
@@ -46,7 +48,8 @@ function DashboardWidgetCard({ widget, catalog, onRetry, onConfigure, onRemove, 
               </>
             )}
             {catalog.status === 'ready' && (
-              <ActuatorCommandControls actuators={catalog.actuators} selection={widget} onSelectionChange={onBind} onSendingChange={setSending} />
+              <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
+                onSelectionChange={onBind} onSendingChange={setSending} />
             )}
           </>
         ) : (
@@ -54,21 +57,25 @@ function DashboardWidgetCard({ widget, catalog, onRetry, onConfigure, onRemove, 
         )}
       </div>
       <div className="dashboard-widget-actions">
-        <button type="button" className="devices-secondary" onClick={(event) => onConfigure(event.currentTarget)}>Position et taille</button>
-        <button type="button" className="devices-danger" disabled={sending} onClick={onRemove}>Supprimer</button>
+        <button type="button" className="devices-secondary" disabled={disabled}
+          onClick={(event) => onConfigure(event.currentTarget)}>Position et taille</button>
+        <button type="button" className="devices-danger" disabled={disabled || sending} onClick={onRemove}>Supprimer</button>
       </div>
     </article>
   );
 }
 
 export function DashboardEditorPage() {
-  const [widgets, setWidgets] = useState<WidgetDraft[]>([]);
+  const {
+    draft, pageId, pageList, selectedPageId, setSelectedPageId, operation, dirty, notice,
+    updateDraft, updateWidgets, addWidget, retryPages, startNew, openSelected, saveDraft,
+  } = useDashboardPages();
+  const { widgets } = draft;
   const [widgetType, setWidgetType] = useState<WidgetType>('switch');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [interactionSize, setInteractionSize] = useState<GridSize | null>(null);
   const [catalog, setCatalog] = useState<ActuatorCatalog>({ status: 'loading' });
   const [catalogRequest, setCatalogRequest] = useState(0);
-  const nextWidgetId = useRef(1);
   const geometryTrigger = useRef<HTMLButtonElement | null>(null);
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
   const size = interactionSize ?? gridSize(width);
@@ -76,6 +83,9 @@ export function DashboardEditorPage() {
   const layout = widgets.map((widget) => gridItem(widget, size));
   const selectedWidget = widgets.find(({ id }) => id === selectedWidgetId);
   const selectedItem = selectedWidget && gridItem(selectedWidget, size);
+  const busy = operation !== null;
+  const pageActionsLocked = busy || interactionSize !== null || selectedItem !== undefined;
+  const canSave = !pageActionsLocked && pageList.status !== 'loading' && dirty && Boolean(draft.title.trim());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,19 +104,14 @@ export function DashboardEditorPage() {
     setCatalogRequest((request) => request + 1);
   }
 
-  function addWidget() {
-    const id = `widget-${nextWidgetId.current++}`;
-    setWidgets((current) => [...current, createWidget(id, widgetType, current)]);
-  }
-
   function removeWidget(id: string) {
-    setWidgets((current) => current.filter((widget) => widget.id !== id));
+    updateWidgets((current) => current.filter((widget) => widget.id !== id));
     setSelectedWidgetId((selected) => selected === id ? null : selected);
   }
 
   function updateLayout(next: Layout) {
     const changedItems = new Map(next.map((item) => [item.i, item]));
-    setWidgets((current) => current.map((widget) => {
+    updateWidgets((current) => current.map((widget) => {
       const position = changedItems.get(widget.id);
       if (!position) return widget;
 
@@ -153,13 +158,64 @@ export function DashboardEditorPage() {
         <div className="dashboard-add">
           <label className="device-field">
             Type de widget
-            <select value={widgetType} onChange={(event) => setWidgetType(event.target.value as WidgetType)}>
+            <select value={widgetType} disabled={busy} onChange={(event) => setWidgetType(event.target.value as WidgetType)}>
               {Object.entries(widgetTypes).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
             </select>
           </label>
-          <button type="button" className="devices-primary" onClick={addWidget}>Ajouter un widget</button>
+          <button type="button" className="devices-secondary" disabled={busy} onClick={() => addWidget(widgetType)}>
+            Ajouter un widget
+          </button>
         </div>
       </header>
+
+      <section className="status-panel dashboard-persistence" aria-label="Enregistrement des tableaux de bord">
+        <div className="dashboard-page-actions">
+          <label className="device-field dashboard-page-field">
+            Tableaux de bord enregistrés
+            <select value={selectedPageId ?? ''} disabled={busy || pageList.pages.length === 0} onChange={(event) => {
+              const id = event.currentTarget.value;
+              setSelectedPageId(id ? Number(id) : null);
+            }}>
+              <option value="">Choisir un tableau de bord</option>
+              {pageList.pages.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+            </select>
+          </label>
+          <button type="button" className="devices-secondary" disabled={pageActionsLocked || selectedPageId === null}
+            onClick={() => void openSelected()}>
+            {operation === 'opening' ? 'Ouverture…' : 'Ouvrir'}
+          </button>
+          <button type="button" className="devices-secondary" disabled={pageActionsLocked || (pageId === null && !dirty)}
+            onClick={startNew}>Nouveau</button>
+        </div>
+
+        {pageList.status === 'loading' && <p role="status">Chargement des tableaux de bord…</p>}
+        {pageList.status === 'error' && (
+          <div className="devices-actions">
+            <p className="devices-error" role="alert">Impossible de charger la liste des tableaux de bord.</p>
+            <button type="button" className="devices-secondary" disabled={busy} onClick={retryPages}>Réessayer</button>
+          </div>
+        )}
+
+        <form className="dashboard-page-actions" onSubmit={(event) => {
+          event.preventDefault();
+          if (canSave) void saveDraft();
+        }}>
+          <label className="device-field dashboard-page-field">
+            Nom du tableau de bord
+            <input value={draft.title} disabled={busy} required onChange={(event) => {
+              const title = Array.from(event.currentTarget.value).slice(0, 150).join('');
+              updateDraft((current) => ({ ...current, title }));
+            }} />
+          </label>
+          <button type="submit" className="devices-primary" disabled={!canSave}>
+            {operation === 'saving' ? 'Enregistrement…' : 'Enregistrer'}
+          </button>
+        </form>
+
+        {notice && <p className={notice.kind === 'error' ? 'devices-error' : 'dashboard-saved'}
+          role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.message}</p>}
+        {dirty && !busy && <p>Modifications non enregistrées.</p>}
+      </section>
 
       {selectedWidget && selectedItem && (
         <WidgetGeometryForm
@@ -183,7 +239,8 @@ export function DashboardEditorPage() {
               gridConfig={{ cols: columns, rowHeight: 31, containerPadding: [0, 0], margin: [12, 12], maxRows: MAX_GRID_ROWS }}
               layout={layout}
               compactor={widgetCompactor}
-              dragConfig={dashboardDrag}
+              dragConfig={{ ...dashboardDrag, enabled: !busy }}
+              resizeConfig={{ enabled: !busy }}
               onDragStart={() => setInteractionSize(size)}
               onDragStop={finishInteraction}
               onResizeStart={() => setInteractionSize(size)}
@@ -194,13 +251,14 @@ export function DashboardEditorPage() {
                   <DashboardWidgetCard
                     widget={widget}
                     catalog={catalog}
+                    disabled={busy}
                     onRetry={retryCatalog}
                     onConfigure={(trigger) => {
                       geometryTrigger.current = trigger;
                       setSelectedWidgetId(widget.id);
                     }}
                     onRemove={() => removeWidget(widget.id)}
-                    onBind={(selection) => setWidgets((current) => current.map((item) => (
+                    onBind={(selection) => updateWidgets((current) => current.map((item) => (
                       item.id === widget.id ? { ...item, ...selection } : item
                     )))}
                   />
