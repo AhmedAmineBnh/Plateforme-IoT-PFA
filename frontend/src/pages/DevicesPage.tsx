@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ApiError } from '../api/client';
 import { deleteDevice, listDevices, saveDevice, type Device, type DeviceInput } from '../api/devices';
 import { listProfiles, type Profile } from '../api/profiles';
+import { ActuatorCommandsPanel } from '../components/ActuatorCommandsPanel';
 import { DeviceForm } from './DeviceForm';
 
 type DevicesState =
@@ -83,8 +84,9 @@ export function DevicesPage() {
   const [loadRequest, setLoadRequest] = useState(0);
   const [editor, setEditor] = useState<{ device: Device | null } | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [commandSending, setCommandSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const busy = editor !== null || deletingId !== null;
+  const busy = editor !== null || deletingId !== null || commandSending;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -225,6 +227,10 @@ export function DevicesPage() {
           />
         )}
       </div>
+
+      {state.status === 'ready' && (
+        <ActuatorCommandsPanel devices={state.devices} profiles={state.profiles} disabled={busy} onSendingChange={setCommandSending} />
+      )}
     </>
   );
 }
