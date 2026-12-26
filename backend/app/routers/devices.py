@@ -1,11 +1,11 @@
 from secrets import token_hex
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Device, DeviceProfile
+from app.models import Device, DeviceProfile, Widget
 from app.schemas import DeviceIn, DeviceOut
 from app.security import require_admin
 
@@ -64,5 +64,7 @@ def delete_device(
     device: Device = Depends(get_device_or_404),
     db: Session = Depends(get_db),
 ):
+    # Clear widget bindings even when SQLite foreign key actions are disabled.
+    db.execute(update(Widget).where(Widget.device_id == device.id).values(device_id=None))
     db.delete(device)
     db.commit()
