@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
 import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
 import { AlarmsPage } from './pages/AlarmsPage';
+import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilesPage } from './pages/ProfilesPage';
@@ -30,6 +31,7 @@ const adminSections = [
     path: 'tableaux-de-bord',
     title: 'Tableaux de bord',
     description: 'Préparer les pages et les widgets de visualisation.',
+    page: <DashboardEditorPage />,
   },
 ];
 
@@ -179,10 +181,8 @@ export function App() {
           )} />
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
             <Route index element={<AdminOverview />} />
-            {adminSections.map(({ path, title, page }) => (
-              <Route key={path} path={path} element={page ?? (
-                <StatusPage title={title} message="Ce module est en cours de préparation." />
-              )} />
+            {adminSections.map(({ path, page }) => (
+              <Route key={path} path={path} element={page} />
             ))}
           </Route>
         </Route>

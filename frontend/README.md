@@ -18,7 +18,7 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 | `/admin` | Accueil de l’administration |
 | `/admin/profils` | Liste et gestion des profils |
 | `/admin/equipements` | Liste et gestion des équipements |
-| `/admin/tableaux-de-bord` | Tableaux de bord |
+| `/admin/tableaux-de-bord` | Éditeur de tableaux de bord |
 | `/app` | Pages de l’utilisateur |
 | `/login` | Formulaire de connexion |
 
@@ -66,3 +66,9 @@ Pour un essai, utiliser un profil actionneur MQTT avec le mapping `{"power":{"pa
 Après la sélection de l’actionneur et de la clé, le widget attend sa prochaine mesure sur `/ws/telemetry`. Il affiche **Inconnu** jusqu’à la réception d’un état pour cette sélection, puis **ON** pour `1` ou **OFF** pour `0`. Une coupure du flux affiche le dernier état connu pendant la reconnexion et jusqu’à la prochaine mesure correspondante.
 
 Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les boutons attendent l’ouverture de la première connexion ou l’expiration de son délai. Les commandes sont disponibles pendant la reconnexion. Pour tester, envoyer **ON**, puis **OFF** avec le simulateur actif et vérifier que le widget affiche chaque état renvoyé.
+
+## Grille du tableau de bord (PIOT-39)
+
+Dans **Tableaux de bord**, choisir un type puis cliquer sur **Ajouter un widget**. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
+
+Le widget **Commande** utilise les actionneurs existants et affiche leur état renvoyé. **Valeur** et **Courbe** réservent leur emplacement pour les widgets de mesure de PIOT-19. Le brouillon reste en mémoire sur cette page, avec une disposition par largeur d’écran. La sauvegarde via l’API relève de PIOT-40.

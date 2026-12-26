@@ -1,0 +1,59 @@
+import { bottom, getFirstCollision, type LayoutItem } from 'react-grid-layout';
+import type { ActuatorSelection } from '../components/ActuatorCommandControls';
+
+export const widgetTypes = {
+  switch: { label: 'Commande', height: 7 },
+  value: { label: 'Valeur', height: 4 },
+  line: { label: 'Courbe', height: 5 },
+};
+
+export const gridColumns = { wide: 12, medium: 6, narrow: 1 };
+export type GridSize = keyof typeof gridColumns;
+export type WidgetType = keyof typeof widgetTypes;
+export type Geometry = Pick<LayoutItem, 'x' | 'y' | 'w' | 'h'>;
+
+export type WidgetDraft = ActuatorSelection & {
+  id: string;
+  type: WidgetType;
+  layout: Record<GridSize, Geometry>;
+};
+
+export function gridSize(width: number): GridSize {
+  if (width >= 800) return 'wide';
+  if (width >= 560) return 'medium';
+  return 'narrow';
+}
+
+export function gridItem(widget: WidgetDraft, size: GridSize): LayoutItem {
+  return { i: widget.id, ...widget.layout[size], minW: size === 'wide' ? 4 : size === 'medium' ? 3 : 1, minH: 3 };
+}
+
+function firstOpenPosition(id: string, type: WidgetType, widgets: WidgetDraft[], size: GridSize): Geometry {
+  const columns = gridColumns[size];
+  const w = size === 'narrow' ? 1 : columns / 2;
+  const h = widgetTypes[type].height;
+  const layout = widgets.map((widget) => gridItem(widget, size));
+  const rows = [...new Set([0, ...layout.map((item) => item.y + item.h)])].sort((a, b) => a - b);
+
+  for (const y of rows) {
+    for (let x = 0; x <= columns - w; x++) {
+      if (!getFirstCollision(layout, { i: id, x, y, w, h })) return { x, y, w, h };
+    }
+  }
+
+  return { x: 0, y: bottom(layout), w, h };
+}
+
+export function createWidget(id: string, type: WidgetType, widgets: WidgetDraft[]): WidgetDraft {
+  return {
+    id,
+    type,
+    device_id: null,
+    data_key: null,
+    layout: {
+      wide: firstOpenPosition(id, type, widgets, 'wide'),
+      medium: firstOpenPosition(id, type, widgets, 'medium'),
+      narrow: firstOpenPosition(id, type, widgets, 'narrow'),
+    },
+  };
+}

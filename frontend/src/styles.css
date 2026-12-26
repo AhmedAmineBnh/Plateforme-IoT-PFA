@@ -328,6 +328,127 @@ button.sign-in-link {
   gap: 0.65rem;
 }
 
+.dashboard-heading,
+.dashboard-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.dashboard-heading {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.dashboard-add {
+  align-items: end;
+}
+
+.dashboard-grid-region {
+  min-width: 0;
+}
+
+.dashboard-empty {
+  display: grid;
+  min-height: 9rem;
+  place-items: center;
+  border-style: dashed;
+  text-align: center;
+}
+
+.dashboard-geometry,
+.dashboard-widget {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.dashboard-geometry {
+  margin-bottom: 1rem;
+}
+
+.dashboard-geometry h2,
+.dashboard-widget h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dashboard-geometry-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.75rem;
+}
+
+.dashboard-widget {
+  height: 100%;
+  padding: 0.75rem 0.85rem 1.3rem;
+  overflow: auto;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+
+.dashboard-drag-handle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.react-draggable-dragging .dashboard-drag-handle {
+  cursor: grabbing;
+}
+
+.dashboard-grip {
+  color: var(--muted);
+}
+
+.dashboard-widget-content {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.dashboard-widget-content p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.dashboard-widget-content .devices-error {
+  color: #a51b23;
+}
+
+.dashboard-widget-content .actuator-command-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.dashboard-widget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.dashboard-grid-item > .react-resizable-handle {
+  right: 0.3rem;
+  bottom: 0.3rem;
+}
+
+.dashboard-grid-item > .react-resizable-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dashboard-grid-region .react-grid-placeholder {
+  border: 1px dashed var(--accent);
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+}
+
 .profiles-list,
 .devices-list,
 .profile-form-panel,
