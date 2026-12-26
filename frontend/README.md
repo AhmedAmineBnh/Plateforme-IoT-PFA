@@ -60,3 +60,9 @@ Rattacher chaque équipement à un profil existant. La page affiche le jeton gé
 Dans **Équipements**, choisir un actionneur et une clé dans **Commander un actionneur**, puis cliquer sur **ON** ou **OFF**. Pour un profil avec un mapping, les clés de type `boolean` apparaissent dans la liste. Avec un mapping vide, le widget propose les clés déclarées ou permet d’en saisir une si aucune n’est déclarée.
 
 Pour un essai, utiliser un profil actionneur MQTT avec le mapping `{"power":{"path":"relay.on","type":"boolean"}}`. Lancer le [simulateur](../README.md#simulateur) en mode `--actuator` avec le jeton de l’équipement, puis choisir la commande `power`. Le message **Commande envoyée** indique que l’API a accepté l’envoi.
+
+## État de l’actionneur (PIOT-60)
+
+Après la sélection de l’actionneur et de la clé, le widget attend sa prochaine mesure sur `/ws/telemetry`. Il affiche **Inconnu** jusqu’à la réception d’un état pour cette sélection, puis **ON** pour `1` ou **OFF** pour `0`. Une coupure du flux affiche le dernier état connu pendant la reconnexion et jusqu’à la prochaine mesure correspondante.
+
+Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les boutons attendent l’ouverture de la première connexion ou l’expiration de son délai. Les commandes sont disponibles pendant la reconnexion. Pour tester, envoyer **ON**, puis **OFF** avec le simulateur actif et vérifier que le widget affiche chaque état renvoyé.

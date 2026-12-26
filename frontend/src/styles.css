@@ -316,6 +316,18 @@ button.sign-in-link {
   color: var(--accent);
 }
 
+.actuator-state {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.actuator-state-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .profiles-list,
 .devices-list,
 .profile-form-panel,
