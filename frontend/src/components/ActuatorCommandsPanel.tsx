@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import type { Device } from '../api/devices';
+import type { Device, DeviceBinding } from '../api/devices';
 import type { Profile } from '../api/profiles';
-import { ActuatorCommandControls, getActuatorOptions, type ActuatorSelection } from './ActuatorCommandControls';
+import { ActuatorCommandControls, getActuatorOptions } from './ActuatorCommandControls';
 
 export function ActuatorCommandsPanel({ devices, profiles, disabled, onSendingChange }: {
   devices: Device[];
@@ -10,7 +10,7 @@ export function ActuatorCommandsPanel({ devices, profiles, disabled, onSendingCh
   onSendingChange: (sending: boolean) => void;
 }) {
   const titleId = useId();
-  const [selection, setSelection] = useState<ActuatorSelection>({ device_id: null, data_key: null });
+  const [selection, setSelection] = useState<DeviceBinding>({ device_id: null, data_key: null });
   const actuators = getActuatorOptions(devices, profiles);
 
   if (actuators.length === 0) return null;
