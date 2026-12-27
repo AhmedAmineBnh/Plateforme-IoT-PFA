@@ -3,8 +3,8 @@ import type { DeviceBinding } from '../api/devices';
 
 export const widgetTypes = {
   switch: { label: 'Commande', height: 7 },
-  value: { label: 'Valeur', height: 4 },
-  line: { label: 'Courbe', height: 5 },
+  value: { label: 'Valeur', height: 6 },
+  line: { label: 'Courbe', height: 8 },
 };
 
 export const gridColumns = { wide: 12, medium: 6, narrow: 1 };
