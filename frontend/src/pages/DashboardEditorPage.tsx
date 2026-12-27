@@ -12,7 +12,7 @@ import {
   gridColumns, gridItem, gridSize, widgetTypes, type Geometry, type GridSize, type WidgetDraft, type WidgetType,
 } from '../dashboard/layout';
 import { getMeasurementSources, type MeasurementSource } from '../dashboard/measurementSources';
-import { MeasurementSourceFields } from '../dashboard/MeasurementSourceFields';
+import { MeasurementWidget } from '../dashboard/MeasurementWidget';
 import { useDashboardPages } from '../dashboard/useDashboardPages';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
@@ -53,7 +53,7 @@ function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, 
           <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
             onSelectionChange={onBind} onSendingChange={setSending} />
         ) : (
-          <MeasurementSourceFields sources={catalog.measurements} selection={widget} disabled={disabled}
+          <MeasurementWidget kind={widget.type} sources={catalog.measurements} selection={widget} disabled={disabled}
             onSelectionChange={onBind} />
         ))}
       </div>

@@ -84,3 +84,9 @@ L’enregistrement conserve le nom, l’ordre des widgets, leurs équipements et
 Dans chaque widget **Courbe** ou **Valeur**, choisir un équipement, puis une clé de mesure. La liste affiche les clés du mapping de son profil avec leur unité éventuelle. Si le mapping est vide, elle affiche les clés déclarées dans le profil. Si aucune clé n’est déclarée, saisir la clé telle qu’elle apparaît dans la télémétrie, par exemple `data.temperature`.
 
 Changer d’équipement réinitialise la clé. **Enregistrer** conserve les deux sélections avec le tableau de bord.
+
+## Mesures en temps réel (PIOT-42)
+
+Une fois l’équipement et la clé choisis, **Valeur** affiche la dernière mesure reçue avec son unité. **Courbe** trace avec [Recharts](https://recharts.github.io/) les 60 dernières mesures reçues pendant que le widget observe cette source. Ouvrir à nouveau un tableau de bord démarre une nouvelle collecte en direct.
+
+Les widgets d’un même équipement partagent une connexion à `/ws/telemetry`. Une coupure conserve les dernières mesures affichées, avec le statut du flux. Le widget reprend à la réception d’une nouvelle mesure. Changer l’équipement ou la clé démarre une nouvelle série.

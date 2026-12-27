@@ -455,6 +455,39 @@ button.sign-in-link {
   gap: 0.65rem;
 }
 
+.measurement-preview,
+.measurement-figure {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.measurement-figure figcaption,
+.measurement-readout time {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.measurement-chart {
+  min-width: 0;
+  height: 10rem;
+  font-size: 0.72rem;
+}
+
+.measurement-readout {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.measurement-value {
+  color: var(--accent);
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
 .dashboard-widget-actions {
   display: flex;
   flex-wrap: wrap;
