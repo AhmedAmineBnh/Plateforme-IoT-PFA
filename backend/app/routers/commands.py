@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app import mqtt_adapter
 from app.database import get_db
-from app.models import Command, Device, DeviceProfile
+from app.models import Command, Device, DeviceProfile, User, Widget, page_users
 from app.routers.devices import get_device_or_404
 from app.schemas import CommandIn, CommandOut
 from app.security import get_current_user
@@ -13,15 +13,29 @@ from app.translation import to_downlink
 router = APIRouter(prefix="/devices", tags=["commandes"])
 
 
-@router.post(
-    "/{device_id}/commands",
-    response_model=CommandOut,
-    status_code=201,
-    dependencies=[Depends(get_current_user)],
-)
+def get_allowed_device(
+    user: User = Depends(get_current_user),
+    device: Device = Depends(get_device_or_404),
+    db: Session = Depends(get_db),
+) -> Device:
+    """L'admin commande tout ; l'utilisateur seulement les widgets Commande de ses pages."""
+    if user.role == "admin":
+        return device
+    query = (
+        select(Widget.id)
+        .join(page_users, page_users.c.page_id == Widget.page_id)
+        .where(page_users.c.user_id == user.id, Widget.device_id == device.id, Widget.type == "switch")
+        .limit(1)
+    )
+    if db.scalar(query) is None:
+        raise HTTPException(404, "Device introuvable")
+    return device
+
+
+@router.post("/{device_id}/commands", response_model=CommandOut, status_code=201)
 def send_command(
     data: CommandIn,
-    device: Device = Depends(get_device_or_404),
+    device: Device = Depends(get_allowed_device),
     db: Session = Depends(get_db),
 ):
     profile = db.get(DeviceProfile, device.profile_id)
@@ -46,11 +60,7 @@ def send_command(
     return command
 
 
-@router.get(
-    "/{device_id}/commands",
-    response_model=list[CommandOut],
-    dependencies=[Depends(get_current_user)],
-)
-def list_commands(device: Device = Depends(get_device_or_404), db: Session = Depends(get_db)):
+@router.get("/{device_id}/commands", response_model=list[CommandOut])
+def list_commands(device: Device = Depends(get_allowed_device), db: Session = Depends(get_db)):
     query = select(Command).where(Command.device_id == device.id).order_by(Command.id.desc()).limit(20)
     return db.scalars(query).all()

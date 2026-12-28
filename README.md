@@ -185,3 +185,20 @@ Les routes `/pages` exigent un JWT avec le rôle `admin`. Elles utilisent les ta
 `POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`line`, `value` ou `switch`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
 
 La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. L’attribution des pages et l’accès des utilisateurs relèvent de PIOT-20.
+
+## Attribution des pages et contrôle d'accès
+
+Routes réservées à l'admin :
+
+- `GET /users` : liste les comptes de rôle `user`.
+- `GET /pages/{id}/users` : utilisateurs qui ont accès à la page.
+- `PUT /pages/{id}/users` : `{"user_ids": [2, 3]}` remplace la liste ; `[]` retire tous les accès.
+
+Routes de l'utilisateur connecté :
+
+- `GET /me/pages` : ses pages.
+- `GET /me/pages/{id}` : une de ses pages avec ses widgets ; `404` sinon.
+
+Un utilisateur ne peut commander un actionneur que s'il a un widget Commande sur une de ses pages. Il ne lit l'historique (`GET /devices/{id}/telemetry`) que pour les mesures affichées sur ses pages.
+
+Limite actuelle : le WebSocket `/ws/telemetry` ne vérifie pas encore le jeton.
