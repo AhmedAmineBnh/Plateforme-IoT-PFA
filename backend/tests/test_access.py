@@ -44,3 +44,18 @@ def test_user_commands_only_devices_on_own_pages(admin_client, sign_in):
     assign_to_first_user(admin_client, create_page(admin_client, "Salon", [widget]))
 
     assert admin_client.get(url, headers=user).status_code == 200
+
+
+def test_user_reads_history_only_for_own_widgets(admin_client, sign_in):
+    user = sign_in("user")
+    profile = admin_client.post("/profiles", json={"name": "Capteur"}).json()
+    device = admin_client.post("/devices", json={"name": "Salle 1", "profile_id": profile["id"]}).json()
+    url = f"/devices/{device['id']}/telemetry"
+
+    assert admin_client.get(url, params={"key": "temperature"}, headers=user).status_code == 403
+
+    widget = {"type": "value", "device_id": device["id"], "data_key": "temperature", "layout": LAYOUT}
+    assign_to_first_user(admin_client, create_page(admin_client, "Salon", [widget]))
+
+    assert admin_client.get(url, params={"key": "temperature"}, headers=user).status_code == 200
+    assert admin_client.get(url, params={"key": "humidity"}, headers=user).status_code == 403
