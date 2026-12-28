@@ -1,6 +1,6 @@
-import { getApiUrl } from './client';
+import { apiRequest, getApiUrl } from './client';
 
-type TelemetrySample = { deviceId: number; key: string; value: number; timestamp: number };
+export type TelemetrySample = { id?: number; deviceId: number; key: string; value: number; timestamp: number; ts: string };
 export type TelemetryConnection = 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
 
 type TelemetryObserver = {
@@ -23,22 +23,43 @@ function openTelemetryStream(deviceId: number): WebSocket {
   return new WebSocket(url);
 }
 
-function readTelemetrySample(data: unknown): TelemetrySample | null {
+function parseSample(data: unknown): TelemetrySample | null {
+  if (!data || typeof data !== 'object') return null;
+  const sample = data as Partial<Record<'id' | 'device_id' | 'key' | 'value' | 'ts', unknown>>;
+  if (typeof sample.device_id !== 'number' || !Number.isSafeInteger(sample.device_id) ||
+    typeof sample.key !== 'string' || typeof sample.value !== 'number' || !Number.isFinite(sample.value) ||
+    typeof sample.ts !== 'string') return null;
+
+  const timestamp = Date.parse(sample.ts);
+  if (!Number.isFinite(timestamp)) return null;
+
+  const id = typeof sample.id === 'number' && Number.isSafeInteger(sample.id) && sample.id > 0 ? sample.id : undefined;
+  return { id, deviceId: sample.device_id, key: sample.key, value: sample.value, timestamp, ts: sample.ts };
+}
+
+function readLiveSample(data: unknown): TelemetrySample | null {
   if (typeof data !== 'string') return null;
-
   try {
-    const sample = JSON.parse(data) as Partial<Record<'device_id' | 'key' | 'value' | 'ts', unknown>> | null;
-    if (typeof sample?.device_id !== 'number' || !Number.isInteger(sample.device_id) ||
-      typeof sample.key !== 'string' || typeof sample.value !== 'number' || !Number.isFinite(sample.value) ||
-      typeof sample.ts !== 'string') return null;
-
-    const timestamp = Date.parse(sample.ts);
-    if (!Number.isFinite(timestamp)) return null;
-
-    return { deviceId: sample.device_id, key: sample.key, value: sample.value, timestamp };
+    return parseSample(JSON.parse(data));
   } catch {
     return null;
   }
+}
+
+export async function readTelemetryHistory(deviceId: number, key: string, limit: number, signal: AbortSignal, binaryOnly = false) {
+  const query = new URLSearchParams({ key, limit: String(limit) });
+  if (binaryOnly) query.set('binary_only', 'true');
+  const response = await apiRequest(`/devices/${deviceId}/telemetry?${query}`, { signal });
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) throw new Error('Historique de télémétrie invalide');
+
+  return data.map((item) => {
+    const sample = parseSample(item);
+    if (!sample || sample.id === undefined || sample.deviceId !== deviceId || sample.key !== key) {
+      throw new Error('Mesure enregistrée invalide');
+    }
+    return sample;
+  });
 }
 
 function createDeviceStream(deviceId: number) {
@@ -79,7 +100,7 @@ function createDeviceStream(deviceId: number) {
 
     connection.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (socket !== connection) return;
-      const sample = readTelemetrySample(event.data);
+      const sample = readLiveSample(event.data);
       if (!sample || sample.deviceId !== deviceId) return;
       for (const observer of observers) observer.onSample(sample);
     });
