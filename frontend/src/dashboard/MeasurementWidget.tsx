@@ -3,7 +3,7 @@ import type { DeviceBinding } from '../api/devices';
 import type { TelemetryConnection } from '../api/telemetry';
 import { useLiveMeasurements } from '../hooks/useLiveMeasurements';
 import type { MeasurementSource } from './measurementSources';
-import { formatMeasurement, timeFormat } from './measurementFormat';
+import { dateTimeFormat, formatMeasurement } from './measurementFormat';
 import { MeasurementSourceFields } from './MeasurementSourceFields';
 
 const MeasurementChart = lazy(() => import('./MeasurementChart'));
@@ -26,8 +26,11 @@ export function MeasurementWidget({ kind, sources, selection, disabled, onSelect
   const measure = source?.keys.find(({ key }) => key === selection.data_key);
   const dataKey = measure?.key ?? (source?.allowCustomKey ? selection.data_key : null);
   const unit = measure?.unit ?? '';
-  const { connection, fresh, readings } = useLiveMeasurements(source?.id ?? null, dataKey, kind === 'line' ? chartLimit : 1);
+  const { connection, fresh, history, readings, retryHistory } = useLiveMeasurements(
+    source?.id ?? null, dataKey, kind === 'line' ? chartLimit : 1,
+  );
   const last = readings.at(-1);
+  const status = !last && history === 'loading' ? 'Chargement des mesures enregistrées…' : statusMessages[connection];
 
   return (
     <>
@@ -38,17 +41,23 @@ export function MeasurementWidget({ kind, sources, selection, disabled, onSelect
             <div className="measurement-readout">
               <p>{fresh ? 'Dernière mesure' : 'Dernière mesure connue'}</p>
               <strong className="measurement-value">{formatMeasurement(last.value, unit)}</strong>
-              <time dateTime={new Date(last.timestamp).toISOString()}>{timeFormat.format(last.timestamp)}</time>
+              <time dateTime={last.ts}>{dateTimeFormat.format(last.timestamp)}</time>
             </div>
           ) : (
             <figure className="measurement-figure" aria-label="Courbe des mesures reçues">
-              <figcaption>{unit ? `Mesures reçues (${unit})` : 'Mesures reçues'}</figcaption>
+              <figcaption>{unit ? `Mesures récentes (${unit})` : 'Mesures récentes'}</figcaption>
               <Suspense fallback={<p role="status">Chargement de la courbe…</p>}>
                 <MeasurementChart readings={readings} unit={unit} />
               </Suspense>
             </figure>
           ))}
-          {!fresh && <p role="status">{statusMessages[connection]}</p>}
+          {!fresh && <p role="status">{status}</p>}
+          {history === 'error' && (
+            <div className="devices-actions">
+              <p className="devices-error" role="alert">Impossible de charger les mesures enregistrées.</p>
+              <button type="button" className="devices-secondary" onClick={retryHistory}>Réessayer</button>
+            </div>
+          )}
         </div>
       )}
     </>

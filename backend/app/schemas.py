@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, model_validator
 
 
 class MappingRule(BaseModel):
@@ -39,6 +39,22 @@ class DeviceOut(DeviceIn):
     token: str
     status: Literal["online", "offline"]
     last_seen: datetime | None
+
+
+class TelemetryReading(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    device_id: int
+    key: str = Field(validation_alias="data_key")
+    value: float
+    ts: datetime
+
+    @field_serializer("ts", when_used="json")
+    def serialize_ts(self, ts: datetime) -> str:
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts.astimezone(timezone.utc).isoformat()
 
 
 class CommandIn(BaseModel):

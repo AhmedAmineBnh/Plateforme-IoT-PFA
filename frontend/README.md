@@ -63,7 +63,7 @@ Pour un essai, utiliser un profil actionneur MQTT avec le mapping `{"power":{"pa
 
 ## État de l’actionneur (PIOT-60)
 
-Après la sélection de l’actionneur et de la clé, le widget attend sa prochaine mesure sur `/ws/telemetry`. Il affiche **Inconnu** jusqu’à la réception d’un état pour cette sélection, puis **ON** pour `1` ou **OFF** pour `0`. Une coupure du flux affiche le dernier état connu pendant la reconnexion et jusqu’à la prochaine mesure correspondante.
+Après la sélection de l’actionneur et de la clé, le widget charge le dernier état enregistré et affiche son horodatage. Il affiche **Inconnu** si aucun état valide n’est disponible, puis **ON** pour `1` ou **OFF** pour `0`. Le WebSocket `/ws/telemetry` actualise l’état à chaque mesure correspondante. Une coupure conserve le dernier état connu et la reconnexion actualise la lecture enregistrée.
 
 Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les boutons attendent l’ouverture de la première connexion ou l’expiration de son délai. Les commandes sont disponibles pendant la reconnexion. Pour tester, envoyer **ON**, puis **OFF** avec le simulateur actif et vérifier que le widget affiche chaque état renvoyé.
 
@@ -87,6 +87,6 @@ Changer d’équipement réinitialise la clé. **Enregistrer** conserve les deux
 
 ## Mesures en temps réel (PIOT-42)
 
-Une fois l’équipement et la clé choisis, **Valeur** affiche la dernière mesure reçue avec son unité. **Courbe** trace avec [Recharts](https://recharts.github.io/) les 60 dernières mesures reçues pendant que le widget observe cette source. Ouvrir à nouveau un tableau de bord démarre une nouvelle collecte en direct.
+À l’ouverture du tableau de bord ou après le choix d’une source, **Valeur** charge la dernière mesure enregistrée avec son unité et son horodatage. **Courbe** charge les 60 dernières mesures enregistrées et les trace avec [Recharts](https://recharts.github.io/). L’historique réapparaît après reconnexion, y compris depuis un autre navigateur.
 
-Les widgets d’un même équipement partagent une connexion à `/ws/telemetry`. Une coupure conserve les dernières mesures affichées, avec le statut du flux. Le widget reprend à la réception d’une nouvelle mesure. Changer l’équipement ou la clé démarre une nouvelle série.
+Les widgets d’un même équipement partagent une connexion à `/ws/telemetry`. Ils fusionnent les nouvelles mesures avec l’historique par identifiant. Une coupure conserve les dernières mesures affichées avec le statut du flux, puis les widgets relisent l’historique à la reconnexion. Changer l’équipement ou la clé charge les mesures de la nouvelle source.

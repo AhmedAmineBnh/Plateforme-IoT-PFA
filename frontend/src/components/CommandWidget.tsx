@@ -50,7 +50,7 @@ export function CommandWidget({ deviceId, commandKey, disabled = false, onSendin
 
   return (
     <div className="actuator-command-widget">
-      {deviceId !== undefined && commandKey && <ActuatorState stream={actuator.stream} reading={actuator.reading} />}
+      {deviceId !== undefined && commandKey && <ActuatorState {...actuator} />}
       <div className="devices-actions" role="group" aria-label="Envoyer une commande ON/OFF">
         <button type="button" className="devices-primary" disabled={!canSend} onClick={() => void send(true)}>ON</button>
         <button type="button" className="devices-secondary" disabled={!canSend} onClick={() => void send(false)}>OFF</button>

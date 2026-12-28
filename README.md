@@ -140,6 +140,12 @@ Les types acceptés sont `number` et `boolean`. Les mesures invalides sont rejet
 
 Les nouvelles mesures sont diffusées sur `ws://localhost:8000/ws/telemetry` (filtre facultatif `?device_id=1`). Ce WebSocket n’est pas encore protégé.
 
+## Historique de télémétrie (correctif PIOT-19)
+
+`GET /devices/{device_id}/telemetry?key=temperature&limit=60` lit les mesures enregistrées pour la clé canonique d’un équipement. Cette route requiert un JWT `admin`. Le résultat est trié de la plus ancienne à la plus récente parmi les dernières mesures demandées. `limit` va de 1 à 100 et vaut 60 par défaut. Utiliser `limit=1` pour obtenir la dernière mesure et `binary_only=true` pour limiter la lecture aux états `0` et `1`. Une clé sans mesure renvoie une liste vide.
+
+L’API réutilise `SqlTelemetryRepository` et la table `telemetry`. Les réponses HTTP et les événements WebSocket incluent le même `id` et le même horodatage UTC pour chaque mesure, ce qui permet au frontend de les fusionner.
+
 ## Commandes des actionneurs
 
 - `POST /devices/{id}/commands` avec `{"key": "power", "value": true}` (connexion requise).

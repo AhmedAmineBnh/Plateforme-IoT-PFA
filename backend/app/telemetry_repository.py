@@ -15,7 +15,9 @@ class TelemetryRepository(ABC):
     def latest(self, device_id: int, data_key: str) -> Telemetry | None: ...
 
     @abstractmethod
-    def history(self, device_id: int, data_key: str, limit: int = 100) -> list[Telemetry]: ...
+    def history(
+        self, device_id: int, data_key: str, limit: int = 100, *, binary_only: bool = False,
+    ) -> list[Telemetry]: ...
 
 
 class SqlTelemetryRepository(TelemetryRepository):
@@ -35,11 +37,9 @@ class SqlTelemetryRepository(TelemetryRepository):
         rows = self.history(device_id, data_key, limit=1)
         return rows[0] if rows else None
 
-    def history(self, device_id, data_key, limit=100):
-        query = (
-            select(Telemetry)
-            .where(Telemetry.device_id == device_id, Telemetry.data_key == data_key)
-            .order_by(Telemetry.ts.desc(), Telemetry.id.desc())
-            .limit(limit)
-        )
+    def history(self, device_id, data_key, limit=100, *, binary_only=False):
+        query = select(Telemetry).where(Telemetry.device_id == device_id, Telemetry.data_key == data_key)
+        if binary_only:
+            query = query.where(Telemetry.value.in_((0.0, 1.0)))
+        query = query.order_by(Telemetry.ts.desc(), Telemetry.id.desc()).limit(limit)
         return list(reversed(self.db.scalars(query).all()))
