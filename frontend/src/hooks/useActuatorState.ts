@@ -1,4 +1,4 @@
-import { useLiveMeasurements, type HistoryStatus } from './useLiveMeasurements';
+import { useLiveMeasurements, type HistoryStatus, type TelemetryTransport } from './useLiveMeasurements';
 
 type StreamState = 'connecting' | 'waiting' | 'live' | 'reconnecting' | 'unavailable';
 
@@ -9,9 +9,9 @@ export type ActuatorStatus = {
   retryHistory: () => void;
 };
 
-export function useActuatorState(deviceId: number | undefined, commandKey: string): ActuatorStatus {
+export function useActuatorState(deviceId: number | undefined, commandKey: string, transport?: TelemetryTransport): ActuatorStatus {
   const { connection, fresh, history, readings, retryHistory } = useLiveMeasurements(
-    deviceId ?? null, commandKey || null, 1, true,
+    deviceId ?? null, commandKey || null, 1, true, transport,
   );
   const last = readings.at(-1);
   return {

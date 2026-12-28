@@ -19,7 +19,8 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 | `/admin/profils` | Liste et gestion des profils |
 | `/admin/equipements` | Liste et gestion des équipements |
 | `/admin/tableaux-de-bord` | Éditeur de tableaux de bord |
-| `/app` | Pages de l’utilisateur |
+| `/app` | Liste des pages attribuées |
+| `/app/:pageId` | Tableau de bord attribué, en lecture seule |
 | `/login` | Formulaire de connexion |
 
 Le socle PIOT-22 utilise des écrans d’attente pour les modules à intégrer. Les routes `/admin` et leurs sous-routes sont accessibles dans le frontend avec le rôle `admin`. L’espace `/app` requiert une session.
@@ -90,3 +91,13 @@ Changer d’équipement réinitialise la clé. **Enregistrer** conserve les deux
 À l’ouverture du tableau de bord ou après le choix d’une source, **Valeur** charge la dernière mesure enregistrée avec son unité et son horodatage. **Courbe** charge les 60 dernières mesures enregistrées et les trace avec [Recharts](https://recharts.github.io/). L’historique réapparaît après reconnexion, y compris depuis un autre navigateur.
 
 Les widgets d’un même équipement partagent une connexion à `/ws/telemetry`. Ils fusionnent les nouvelles mesures avec l’historique par identifiant. Une coupure conserve les dernières mesures affichées avec le statut du flux, puis les widgets relisent l’historique à la reconnexion. Changer l’équipement ou la clé charge les mesures de la nouvelle source.
+
+## Attribuer une page (PIOT-62)
+
+En tant qu’admin, enregistrer ou ouvrir un tableau de bord dans **Tableaux de bord**. Dans **Attribution aux utilisateurs**, cocher les comptes autorisés et cliquer sur **Enregistrer les attributions**. Décocher un compte et enregistrer lui retire l’accès. La sélection complète remplace les attributions précédentes.
+
+## Consulter les pages attribuées (PIOT-44)
+
+Se connecter avec un compte utilisateur puis ouvrir une page sous **Vos pages**. La grille reprend les dispositions enregistrées. Les widgets affichent l’historique et l’état disponible de leur source. Les boutons **ON/OFF** envoient les commandes autorisées par l’API.
+
+La vue utilisateur actualise les mesures via l’API authentifiée toutes les deux secondes après la réponse précédente. Elle revérifie l’accès à la page ouverte toutes les cinq secondes. L’API de détail fournit la clé et l’identifiant de l’équipement pour chaque widget.

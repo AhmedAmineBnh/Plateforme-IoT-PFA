@@ -1,4 +1,5 @@
 import { bottom, getFirstCollision, type LayoutItem } from 'react-grid-layout';
+import { MAX_GRID_ROWS } from 'react-grid-layout/core';
 import type { DeviceBinding } from '../api/devices';
 
 export const widgetTypes = {
@@ -8,6 +9,9 @@ export const widgetTypes = {
 };
 
 export const gridColumns = { wide: 12, medium: 6, narrow: 1 };
+export const dashboardGridSettings = {
+  rowHeight: 31, containerPadding: [0, 0] as const, margin: [12, 12] as const, maxRows: MAX_GRID_ROWS,
+};
 export type GridSize = keyof typeof gridColumns;
 export type WidgetType = keyof typeof widgetTypes;
 export type Geometry = Pick<LayoutItem, 'x' | 'y' | 'w' | 'h'>;

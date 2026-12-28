@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ApiError } from '../api/client';
 import { sendDeviceCommand } from '../api/devices';
 import { useActuatorState } from '../hooks/useActuatorState';
+import type { TelemetryTransport } from '../hooks/useLiveMeasurements';
 import { ActuatorState } from './ActuatorState';
 
 type CommandResult =
@@ -16,19 +17,20 @@ const commandErrors: Partial<Record<number, string>> = {
   503: 'Le broker MQTT est indisponible. Réessayez plus tard.',
 };
 
-export function CommandWidget({ deviceId, commandKey, disabled = false, onSendingChange }: {
+export function CommandWidget({ deviceId, commandKey, disabled = false, onSendingChange, transport = 'websocket' }: {
   deviceId: number | undefined;
   commandKey: string;
   disabled?: boolean;
   onSendingChange?: (sending: boolean) => void;
+  transport?: TelemetryTransport;
 }) {
   const [result, setResult] = useState<CommandResult | null>(null);
-  const actuator = useActuatorState(deviceId, commandKey);
+  const actuator = useActuatorState(deviceId, commandKey, transport);
   const sending = result?.status === 'sending';
   const feedback = result && result.status !== 'sending' &&
     result.deviceId === deviceId && result.commandKey === commandKey ? result : null;
   const canSend = !disabled && !sending && deviceId !== undefined && commandKey.length > 0 &&
-    actuator.stream !== 'connecting';
+    (transport === 'polling' ? actuator.history === 'ready' || actuator.reading !== null : actuator.stream !== 'connecting');
 
   async function send(value: boolean) {
     if (!canSend || deviceId === undefined) return;

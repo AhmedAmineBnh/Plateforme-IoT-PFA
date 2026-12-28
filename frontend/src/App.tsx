@@ -7,6 +7,7 @@ import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilesPage } from './pages/ProfilesPage';
+import { UserDashboardPage, UserPagesPage } from './pages/UserPagesPage';
 
 const adminSections = [
   {
@@ -116,19 +117,6 @@ function AdminOverview() {
   );
 }
 
-function StatusPage({ title, message }: { title: string; message: string }) {
-  return (
-    <>
-      <header className="page-heading">
-        <h1>{title}</h1>
-      </header>
-      <div className="status-panel">
-        <p>{message}</p>
-      </div>
-    </>
-  );
-}
-
 function NotFound() {
   return (
     <>
@@ -176,9 +164,10 @@ export function App() {
 
       <Route element={<RequireSession session={activeSession} />}>
         <Route element={<AppLayout isAdmin={isAdmin} onSignOut={handleSignOut} />}>
-          <Route path="app" element={(
-            <StatusPage title="Vos pages" message="Les pages qui vous sont attribuées apparaîtront ici." />
-          )} />
+          <Route path="app">
+            <Route index element={<UserPagesPage />} />
+            <Route path=":pageId" element={<UserDashboardPage />} />
+          </Route>
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
             <Route index element={<AdminOverview />} />
             {adminSections.map(({ path, page }) => (

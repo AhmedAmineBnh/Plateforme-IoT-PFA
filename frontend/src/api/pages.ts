@@ -39,15 +39,27 @@ async function readPage(response: Response): Promise<SavedPage> {
   return { id: page.id, title: page.title, widgets };
 }
 
-export async function listPages(signal: AbortSignal): Promise<PageSummary[]> {
-  const response = await apiRequest('/pages', { signal });
+async function listPageSummaries(path: '/pages' | '/me/pages', signal: AbortSignal): Promise<PageSummary[]> {
+  const response = await apiRequest(path, { signal, cache: 'no-store' });
   const pages: unknown = await response.json();
   if (!Array.isArray(pages) || !pages.every(isPageSummary)) throw new Error('Liste de tableaux de bord invalide');
   return pages;
 }
 
+export function listPages(signal: AbortSignal): Promise<PageSummary[]> {
+  return listPageSummaries('/pages', signal);
+}
+
+export function listAssignedPages(signal: AbortSignal): Promise<PageSummary[]> {
+  return listPageSummaries('/me/pages', signal);
+}
+
 export async function loadPage(id: number, signal: AbortSignal): Promise<SavedPage> {
   return readPage(await apiRequest(`/pages/${id}`, { signal }));
+}
+
+export async function loadAssignedPage(id: number, signal: AbortSignal): Promise<SavedPage> {
+  return readPage(await apiRequest(`/me/pages/${id}`, { signal, cache: 'no-store' }));
 }
 
 export async function savePage(id: number | null, input: PageConfiguration, signal: AbortSignal): Promise<SavedPage> {
