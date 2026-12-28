@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
+import { ApiError } from '../api/client';
 import { readTelemetryHistory, subscribeToDeviceTelemetry, type TelemetryConnection, type TelemetrySample } from '../api/telemetry';
 
 export type MeasurementReading = Pick<TelemetrySample, 'id' | 'timestamp' | 'ts' | 'value'>;
 export type HistoryStatus = 'loading' | 'ready' | 'error';
+export type TelemetryTransport = 'websocket' | 'polling';
+
+const viewerPollMs = 2_000;
 
 type MeasurementState = {
   deviceId: number | null;
@@ -43,11 +47,14 @@ function isBinaryValue(value: number) {
 
 export function useLiveMeasurements(
   deviceId: number | null, dataKey: string | null, limit: number, binaryOnly = false,
+  transport: TelemetryTransport = 'websocket',
 ) {
   const [state, setState] = useState<MeasurementState>({
     deviceId, dataKey, connection: 'connecting', history: 'loading', lastLive: null, readings: [],
   });
   const [historyRequest, setHistoryRequest] = useState(0);
+  const useWebSocket = transport === 'websocket';
+  const connectionForHistory = useWebSocket ? state.connection : 'connected';
 
   if (state.deviceId !== deviceId || state.dataKey !== dataKey) {
     setState({
@@ -57,7 +64,7 @@ export function useLiveMeasurements(
   }
 
   useEffect(() => {
-    if (deviceId === null) return;
+    if (deviceId === null || !useWebSocket) return;
     return subscribeToDeviceTelemetry(deviceId, {
       onConnection(connection) {
         setState((current) => current.deviceId === deviceId && current.connection !== connection
@@ -75,29 +82,62 @@ export function useLiveMeasurements(
         });
       },
     });
-  }, [deviceId, limit, binaryOnly]);
+  }, [deviceId, limit, binaryOnly, useWebSocket]);
 
   useEffect(() => {
-    // Subscribe before taking the snapshot so readings arriving during the fetch can be merged.
-    if (deviceId === null || dataKey === null || state.connection === 'connecting') return;
+    // When streaming, subscribe before taking the snapshot so readings received during the fetch can be merged.
+    if (deviceId === null || dataKey === null || connectionForHistory === 'connecting') return;
 
     const controller = new AbortController();
+    let nextPoll: number | undefined;
     function updateForSource(update: (current: MeasurementState) => MeasurementState) {
       if (controller.signal.aborted) return;
       setState((current) => current.deviceId === deviceId && current.dataKey === dataKey ? update(current) : current);
     }
 
     updateForSource((current) => ({ ...current, history: 'loading' }));
-    readTelemetryHistory(deviceId, dataKey, limit, controller.signal, binaryOnly).then((samples) => {
-      const readings = samples.filter(({ value }) => !binaryOnly || isBinaryValue(value))
-        .map(({ id, timestamp, ts, value }) => ({ id, timestamp, ts, value }));
-      updateForSource((current) => ({
-        ...current, history: 'ready', readings: mergeReadings(current.readings, readings, limit),
-      }));
-    }).catch(() => updateForSource((current) => ({ ...current, history: 'error' })));
+    async function load(targetId: number, key: string) {
+      let keepPolling = !useWebSocket;
+      try {
+        const samples = await readTelemetryHistory(targetId, key, limit, controller.signal, binaryOnly);
+        const readings = samples.filter(({ value }) => !binaryOnly || isBinaryValue(value))
+          .map(({ id, timestamp, ts, value }) => ({ id, timestamp, ts, value }));
+        updateForSource((current) => {
+          const latest = readings.at(-1);
+          const previous = current.readings.at(-1);
+          const isNew = latest && (!previous || compareReadings(latest, previous) > 0);
+          const lastLive = !useWebSocket && current.connection === 'connected' && isNew ? latest : current.lastLive;
 
-    return () => controller.abort();
-  }, [deviceId, dataKey, limit, binaryOnly, historyRequest, state.connection]);
+          return {
+            ...current, history: 'ready', lastLive,
+            connection: useWebSocket ? current.connection : 'connected',
+            readings: mergeReadings(current.readings, readings, limit),
+          };
+        });
+      } catch (error) {
+        const status = error instanceof ApiError ? error.status : undefined;
+        const accessLost = !useWebSocket && (status === 401 || status === 403 || status === 404);
+        if (accessLost) keepPolling = false;
+        updateForSource((current) => ({
+          ...current, history: 'error',
+          connection: useWebSocket ? current.connection : accessLost ? 'unavailable' : 'reconnecting',
+          lastLive: useWebSocket ? current.lastLive : null,
+          readings: accessLost ? [] : current.readings,
+        }));
+      } finally {
+        // Schedule after completion so slow requests never overlap for the same widget.
+        if (keepPolling && !controller.signal.aborted) {
+          nextPoll = window.setTimeout(() => void load(targetId, key), viewerPollMs);
+        }
+      }
+    }
+
+    void load(deviceId, dataKey);
+    return () => {
+      controller.abort();
+      window.clearTimeout(nextPoll);
+    };
+  }, [deviceId, dataKey, limit, binaryOnly, historyRequest, connectionForHistory, useWebSocket]);
 
   const last = state.readings.at(-1);
   const fresh = state.connection === 'connected' && Boolean(last && state.lastLive && sameReading(last, state.lastLive));

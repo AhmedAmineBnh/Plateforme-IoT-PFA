@@ -9,10 +9,12 @@ import {
   ActuatorCommandControls, getActuatorOptions, type ActuatorOption,
 } from '../components/ActuatorCommandControls';
 import {
-  gridColumns, gridItem, gridSize, widgetTypes, type Geometry, type GridSize, type WidgetDraft, type WidgetType,
+  dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes,
+  type Geometry, type GridSize, type WidgetDraft, type WidgetType,
 } from '../dashboard/layout';
 import { getMeasurementSources, type MeasurementSource } from '../dashboard/measurementSources';
 import { MeasurementWidget } from '../dashboard/MeasurementWidget';
+import { PageAssignmentsPanel } from '../dashboard/PageAssignmentsPanel';
 import { useDashboardPages } from '../dashboard/useDashboardPages';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
@@ -75,6 +77,7 @@ export function DashboardEditorPage() {
   const [widgetType, setWidgetType] = useState<WidgetType>('switch');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [interactionSize, setInteractionSize] = useState<GridSize | null>(null);
+  const [assignmentsSaving, setAssignmentsSaving] = useState(false);
   const [catalog, setCatalog] = useState<DeviceCatalog>({ status: 'loading' });
   const [catalogRequest, setCatalogRequest] = useState(0);
   const geometryTrigger = useRef<HTMLButtonElement | null>(null);
@@ -85,7 +88,7 @@ export function DashboardEditorPage() {
   const selectedWidget = widgets.find(({ id }) => id === selectedWidgetId);
   const selectedItem = selectedWidget && gridItem(selectedWidget, size);
   const busy = operation !== null;
-  const pageActionsLocked = busy || interactionSize !== null || selectedItem !== undefined;
+  const pageActionsLocked = busy || assignmentsSaving || interactionSize !== null || selectedItem !== undefined;
   const canSave = !pageActionsLocked && pageList.status !== 'loading' && dirty && Boolean(draft.title.trim());
 
   useEffect(() => {
@@ -223,6 +226,10 @@ export function DashboardEditorPage() {
         {dirty && !busy && <p>Modifications non enregistrées.</p>}
       </section>
 
+      {pageId !== null && (
+        <PageAssignmentsPanel key={pageId} pageId={pageId} disabled={busy} onSavingChange={setAssignmentsSaving} />
+      )}
+
       {selectedWidget && selectedItem && (
         <WidgetGeometryForm
           key={`${size}/${selectedItem.i}/${selectedItem.x}/${selectedItem.y}/${selectedItem.w}/${selectedItem.h}`}
@@ -242,7 +249,7 @@ export function DashboardEditorPage() {
           {mounted && width > 0 && widgets.length > 0 && (
             <GridLayout
               width={width}
-              gridConfig={{ cols: columns, rowHeight: 31, containerPadding: [0, 0], margin: [12, 12], maxRows: MAX_GRID_ROWS }}
+              gridConfig={{ ...dashboardGridSettings, cols: columns }}
               layout={layout}
               compactor={widgetCompactor}
               dragConfig={{ ...dashboardDrag, enabled: !busy }}
