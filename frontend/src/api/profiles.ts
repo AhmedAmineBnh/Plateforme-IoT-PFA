@@ -49,6 +49,22 @@ export async function saveProfile(input: ProfileInput, id?: number): Promise<Pro
   return response.json();
 }
 
+export type MessageTestResult = {
+  error: string | null;
+  measures: { key: string; value: number; unit: string; type: 'number' | 'boolean' }[];
+  rejected: { key: string; reason: string }[];
+  missing: string[];
+};
+
+export async function testMessage(format: DataFormat, mapping: Mapping, message: string): Promise<MessageTestResult> {
+  const response = await apiRequest('/profiles/test-message', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data_format: format, mapping, message }),
+  });
+  return response.json();
+}
+
 export async function deleteProfile(id: number): Promise<void> {
   await apiRequest(`/profiles/${id}`, { method: 'DELETE' });
 }
