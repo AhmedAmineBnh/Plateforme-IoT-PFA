@@ -19,6 +19,8 @@ export type ProfileInput = {
   device_type: 'sensor' | 'actuator';
   protocol: 'mqtt' | 'http';
   data_format: DataFormat;
+  /** Secondes entre deux envois attendus. */
+  expected_interval: number;
   data_keys: string[];
   mapping: Mapping;
 };

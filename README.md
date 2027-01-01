@@ -185,7 +185,7 @@ Les textes sans valeur numérique sont ignorés. Un profil dédié reste utile p
 
 L’API renvoie deux dates : `last_seen`, le dernier message reçu, même refusé, et `last_measure_at`, la dernière mesure valide. Si `last_seen` est plus récent, le dernier message ne contenait aucune mesure valide.
 
-Un équipement est **en ligne** si sa dernière mesure valide date de moins de deux fois `expected_interval`, la fréquence d’envoi attendue du profil (de 5 secondes à 30 jours, 60 secondes par défaut). Un seul message en retard ne le met donc pas hors ligne.
+Un équipement est **en ligne** si sa dernière mesure valide date de moins de deux fois `expected_interval`, la fréquence d’envoi attendue, réglable dans le formulaire du profil (de 5 secondes à 30 jours, 60 secondes par défaut). Un seul message en retard ne le met donc pas hors ligne.
 
 ### Importer des équipements
 
