@@ -1,13 +1,24 @@
+/* Design commun à l'administration et à l'espace utilisateur. */
 :root {
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #182936;
-  background: #f3f6f7;
+  color: #1b2a3a;
+  background: #f1f4f8;
   font-synthesis: none;
   --surface: #fff;
-  --line: #dce5e8;
-  --muted: #526775;
-  --accent: #13635a;
-  --accent-soft: #e5f4ef;
+  --surface-soft: #f5f7fa;
+  --line: #e0e6ed;
+  --muted: #546579;
+  --accent: #0f766e;
+  --accent-strong: #0b5a54;
+  --accent-soft: #e0f3f0;
+  --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --navy: #0f2233;
+  --navy-hover: #1b344a;
+  --navy-text: #c6d3e0;
+  --mint: #2dd4bf;
+  --radius: 0.75rem;
+  --shadow: 0 1px 2px rgb(20 33 50 / 0.06), 0 4px 14px rgb(20 33 50 / 0.05);
 }
 
 *, *::before, *::after {
@@ -25,7 +36,6 @@ a {
 a:focus-visible,
 .page:focus-visible,
 .public-page:focus-visible,
-.sign-in-link:focus-visible,
 .login-field input:focus-visible,
 .login-submit:focus-visible {
   outline: 2px solid var(--accent);
@@ -34,7 +44,7 @@ a:focus-visible,
 
 .app-shell {
   display: grid;
-  grid-template: auto 1fr / 15rem minmax(0, 1fr);
+  grid-template-columns: 15.5rem minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -50,17 +60,6 @@ a:focus-visible,
 
 .skip-link:focus {
   transform: none;
-}
-
-.app-header {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 1.4rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
 }
 
 .brand {
@@ -88,68 +87,128 @@ a:focus-visible,
   content: '';
 }
 
-.sign-in-link {
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 0.55rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-button.sign-in-link {
-  color: inherit;
-  background: var(--surface);
-  font-family: inherit;
-  font-size: inherit;
-  cursor: pointer;
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .sidebar {
-  padding: 1.5rem 0.85rem;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: 100vh;
+  padding: 1.25rem 0.85rem;
+  overflow-y: auto;
+  color: #fff;
+  background: var(--navy);
+}
+
+.sidebar .brand {
+  padding-inline: 0.4rem;
+}
+
+.sidebar .brand-mark {
+  background: var(--mint);
+}
+
+.sidebar .brand-mark::before {
+  border-color: var(--navy);
 }
 
 .sidebar-heading {
-  margin: 0 0 0.65rem;
+  margin: 1rem 0 0.4rem;
   padding-inline: 0.65rem;
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: #9fb2c6;
+  font-size: 0.75rem;
   font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.nav-link {
-  display: block;
+.sidebar nav > .sidebar-heading:first-child {
+  margin-top: 0;
+}
+
+.nav-link,
+.sign-out {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
   margin-block: 0.15rem;
-  padding: 0.65rem;
+  padding: 0.6rem 0.65rem;
+  border: 0;
   border-radius: 0.5rem;
+  color: var(--navy-text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
-}
-
-.viewer-link {
-  margin-top: 1.2rem;
+  cursor: pointer;
 }
 
 .nav-link:hover,
-.sign-in-link:hover {
-  background: #f3f7f7;
+.sign-out:hover {
+  color: #fff;
+  background: var(--navy-hover);
 }
 
-.nav-link[aria-current='page'],
-.sign-in-link[aria-current='page'] {
-  color: var(--accent);
-  background: var(--accent-soft);
+.nav-link[aria-current='page'] {
+  color: #06231f;
+  background: var(--mint);
+  font-weight: 650;
+}
+
+.sidebar :is(.nav-link, .sign-out, .brand):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.sidebar-account {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid #2a3f54;
+}
+
+.role-badge {
+  display: block;
+  padding-inline: 0.65rem;
+  color: #9fb2c6;
+  font-size: 0.85rem;
 }
 
 .page {
-  width: min(100%, 76rem);
-  padding: clamp(1.25rem, 4vw, 3.5rem);
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 2rem);
+}
+
+.public-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: linear-gradient(160deg, var(--navy) 0 45%, #f1f4f8 45%);
 }
 
 .public-page {
-  width: min(100%, 34rem);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 4vw, 3.5rem);
+  width: min(100%, 27rem);
+  margin: 1rem;
+  padding: 2rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgb(15 34 51 / 0.18);
+}
+
+.public-page .brand {
+  margin-bottom: 1.5rem;
+}
+
+.public-page .status-panel {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .page-heading {
@@ -158,13 +217,13 @@ button.sign-in-link {
 
 .page-heading h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 3.5vw, 2.85rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.4rem, 2vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 .page-heading p {
-  margin: 0.65rem 0 0;
+  margin: 0.35rem 0 0;
   color: var(--muted);
   line-height: 1.5;
 }
@@ -182,13 +241,14 @@ button.sign-in-link {
 .status-panel {
   padding: 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .module-card {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   gap: 0.55rem;
   height: 100%;
   text-decoration: none;
@@ -244,7 +304,7 @@ button.sign-in-link {
 }
 
 .login-form .login-error {
-  color: #a51b23;
+  color: var(--danger);
 }
 
 .login-submit {
@@ -260,7 +320,7 @@ button.sign-in-link {
 }
 
 .login-submit:enabled:hover {
-  background: #0d5149;
+  background: var(--accent-strong);
 }
 
 .login-submit:disabled {
@@ -415,7 +475,7 @@ button.sign-in-link {
 }
 
 .user-page-card {
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
 }
 
 .user-page-card h2 {
@@ -481,8 +541,9 @@ button.sign-in-link {
   overflow: auto;
   grid-template-rows: auto minmax(min-content, 1fr) auto;
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .dashboard-drag-handle {
@@ -517,7 +578,7 @@ button.sign-in-link {
 }
 
 .dashboard-widget-content .devices-error {
-  color: #a51b23;
+  color: var(--danger);
 }
 
 .dashboard-widget-content .actuator-command-fields {
@@ -624,7 +685,7 @@ button.sign-in-link {
 .profiles-table thead th,
 .devices-table thead th {
   color: var(--muted);
-  background: #f3f7f7;
+  background: var(--surface-soft);
   font-size: 0.875rem;
   font-weight: 650;
 }
@@ -647,7 +708,7 @@ button.sign-in-link {
   min-width: 0.75rem;
   padding: 0.15rem 0.35rem;
   border-radius: 0.3rem;
-  background: #f3f7f7;
+  background: var(--surface-soft);
   white-space: pre-wrap;
 }
 
@@ -685,23 +746,23 @@ button.sign-in-link {
 
 .profiles-primary:enabled:hover,
 .devices-primary:enabled:hover {
-  background: #0d5149;
+  background: var(--accent-strong);
 }
 
 .profiles-secondary:enabled:hover,
 .devices-secondary:enabled:hover {
-  background: #f3f7f7;
+  background: var(--surface-soft);
 }
 
 .profiles-danger,
 .devices-danger {
   border-color: #e8c6c7;
-  color: #a51b23;
+  color: var(--danger);
 }
 
 .profiles-danger:enabled:hover,
 .devices-danger:enabled:hover {
-  background: #fff3f2;
+  background: var(--danger-soft);
 }
 
 .profiles-primary:disabled,
@@ -718,7 +779,7 @@ button.sign-in-link {
 .devices-error,
 .status-panel .profiles-error,
 .status-panel .devices-error {
-  color: #a51b23;
+  color: var(--danger);
 }
 
 .profiles-notice,
@@ -738,7 +799,7 @@ button.sign-in-link {
 
 .profiles-heading + .profiles-error,
 .devices-heading + .devices-error {
-  background: #fff3f2;
+  background: var(--danger-soft);
 }
 
 .profiles-heading + .profiles-notice,
@@ -751,7 +812,7 @@ button.sign-in-link {
   max-width: 100%;
   padding: 0.15rem 0.35rem;
   border-radius: 0.3rem;
-  background: #f3f7f7;
+  background: var(--surface-soft);
   overflow-wrap: anywhere;
 }
 
@@ -852,7 +913,7 @@ button.sign-in-link {
 
 .profile-field [aria-invalid='true'],
 .device-field [aria-invalid='true'] {
-  border-color: #a51b23;
+  border-color: var(--danger);
 }
 
 .profile-mapping-example {
@@ -905,34 +966,107 @@ button.sign-in-link {
   outline-offset: 3px;
 }
 
-@media (max-width: 48rem) {
-  .app-shell {
-    grid-template: auto auto 1fr / minmax(0, 1fr);
-  }
+.card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.6rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
 
-  .app-header {
-    padding-inline: 1rem;
+.device-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.device-card {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid #9aa8b6;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.device-card-online {
+  border-left-color: var(--accent);
+}
+
+.device-card header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.device-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.device-card header p,
+.device-card dl {
+  margin: 0;
+}
+
+.device-card :is(header p, dt) {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.device-card dd {
+  margin: 0.1rem 0 0.6rem;
+}
+
+@media (max-width: 52rem) {
+  .app-shell {
+    grid-template: auto 1fr / minmax(0, 1fr);
   }
 
   .sidebar {
-    padding: 0.5rem 1rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+    position: static;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    height: auto;
+    padding: 0.75rem 1rem;
   }
 
   .sidebar nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem;
+    order: 3;
+    gap: 0.25rem;
+    width: 100%;
+    overflow-x: auto;
   }
 
-  .sidebar-heading {
+  .sidebar-heading,
+  .role-badge {
     display: none;
   }
 
-  .nav-link {
+  .sidebar-account {
     margin: 0;
-    padding: 0.5rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .nav-link {
+    width: auto;
+    padding: 0.5rem 0.65rem;
     font-size: 0.9rem;
+    white-space: nowrap;
   }
 }

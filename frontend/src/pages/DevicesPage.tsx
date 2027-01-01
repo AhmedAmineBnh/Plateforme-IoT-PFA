@@ -4,6 +4,8 @@ import { ApiError } from '../api/client';
 import { deleteDevice, listDevices, saveDevice, type Device, type DeviceInput } from '../api/devices';
 import { listProfiles, type Profile } from '../api/profiles';
 import { ActuatorCommandsPanel } from '../components/ActuatorCommandsPanel';
+import { Icon } from '../components/Icon';
+import { dateTimeFormat } from '../dashboard/measurementFormat';
 import { DeviceForm } from './DeviceForm';
 
 type DevicesState =
@@ -13,7 +15,7 @@ type DevicesState =
 
 type Notice = { type: 'success' | 'error'; message: string };
 
-function DevicesTable({ devices, profiles, busy, deletingId, onEdit, onDelete }: {
+function DeviceCards({ devices, profiles, busy, deletingId, onEdit, onDelete }: {
   devices: Device[];
   profiles: Profile[];
   busy: boolean;
@@ -24,58 +26,51 @@ function DevicesTable({ devices, profiles, busy, deletingId, onEdit, onDelete }:
   const profileNames = new Map(profiles.map(({ id, name }) => [id, name]));
 
   return (
-    <div className="devices-table-scroll" role="region" aria-label="Liste des équipements" tabIndex={0}>
-      <table className="devices-table">
-        <thead>
-          <tr>
-            <th scope="col">Nom</th>
-            <th scope="col">Profil</th>
-            <th scope="col">Jeton</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {devices.map((device) => {
-            const online = device.status === 'online';
-            return (
-              <tr key={device.id}>
-                <th scope="row">{device.name}</th>
-                <td>{profileNames.get(device.profile_id) ?? `Profil n° ${device.profile_id}`}</td>
-                <td><code className="device-token">{device.token}</code></td>
-                <td>
-                  <span className={online ? 'device-status device-status-online' : 'device-status'}>
-                    {online ? 'En ligne' : 'Hors ligne'}
-                  </span>
-                </td>
-                <td>
-                  <div className="devices-actions">
-                    <button
-                      type="button"
-                      className="devices-secondary"
-                      aria-label={`Modifier ${device.name}`}
-                      disabled={busy || profiles.length === 0}
-                      onClick={() => onEdit(device)}
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      type="button"
-                      className="devices-danger"
-                      aria-label={`Supprimer ${device.name}`}
-                      disabled={busy}
-                      onClick={() => onDelete(device)}
-                    >
-                      {deletingId === device.id ? 'Suppression…' : 'Supprimer'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="device-grid" aria-label="Liste des équipements">
+      {devices.map((device) => {
+        const online = device.status === 'online';
+        return (
+          <li key={device.id} className={online ? 'device-card device-card-online' : 'device-card'}>
+            <header>
+              <span className="card-icon"><Icon name="device" /></span>
+              <div>
+                <h2>{device.name}</h2>
+                <p>{profileNames.get(device.profile_id) ?? `Profil n° ${device.profile_id}`}</p>
+              </div>
+              <span className={online ? 'device-status device-status-online' : 'device-status'}>
+                {online ? 'En ligne' : 'Hors ligne'}
+              </span>
+            </header>
+            <dl>
+              <dt>Dernier message</dt>
+              <dd>{device.last_seen ? dateTimeFormat.format(new Date(device.last_seen)) : 'Jamais'}</dd>
+              <dt>Jeton</dt>
+              <dd><code className="device-token">{device.token}</code></dd>
+            </dl>
+            <div className="devices-actions">
+              <button
+                type="button"
+                className="devices-secondary"
+                aria-label={`Modifier ${device.name}`}
+                disabled={busy || profiles.length === 0}
+                onClick={() => onEdit(device)}
+              >
+                Modifier
+              </button>
+              <button
+                type="button"
+                className="devices-danger"
+                aria-label={`Supprimer ${device.name}`}
+                disabled={busy}
+                onClick={() => onDelete(device)}
+              >
+                {deletingId === device.id ? 'Suppression…' : 'Supprimer'}
+              </button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -197,7 +192,7 @@ export function DevicesPage() {
       )}
 
       <div className={editor ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
-        <section className="status-panel devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
+        <section className="devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
           {state.status === 'loading' && <p role="status">Chargement des équipements…</p>}
           {state.status === 'error' && (
             <>
@@ -206,7 +201,7 @@ export function DevicesPage() {
             </>
           )}
           {state.status === 'ready' && (state.devices.length === 0 ? <p>Aucun équipement pour le moment.</p> : (
-            <DevicesTable
+            <DeviceCards
               devices={state.devices}
               profiles={state.profiles}
               busy={busy}
