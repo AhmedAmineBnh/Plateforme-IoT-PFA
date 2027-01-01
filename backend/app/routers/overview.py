@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.alarms import read_alarms
 from app.database import get_db
 from app.models import Alarm, Device, DeviceProfile, Telemetry
+from app.positions import find_position, latest_rows
 from app.schemas import LatestMeasure, OverviewDevice, OverviewOut
 from app.security import require_admin
 
@@ -15,9 +16,8 @@ router = APIRouter(tags=["vue d'ensemble"], dependencies=[Depends(require_admin)
 
 def latest_measures(db: Session, mappings: dict[int, dict]) -> dict[int, list[LatestMeasure]]:
     """Derniere mesure de chaque cle, par equipement."""
-    newest = select(func.max(Telemetry.id)).group_by(Telemetry.device_id, Telemetry.data_key)
     measures: dict[int, list[LatestMeasure]] = {}
-    for row in db.scalars(select(Telemetry).where(Telemetry.id.in_(newest)).order_by(Telemetry.data_key)):
+    for row in latest_rows(db):
         rule = mappings.get(row.device_id, {}).get(row.data_key, {})
         measures.setdefault(row.device_id, []).append(LatestMeasure(
             key=row.data_key, value=row.value, ts=row.ts,
@@ -39,6 +39,7 @@ def read_overview(db: Session = Depends(get_db)):
             OverviewDevice(
                 id=device.id, name=device.name, profile_name=profile.name, status=device.status,
                 last_seen=device.last_seen, measures=measures.get(device.id, []),
+                position=find_position(device, measures.get(device.id, [])),
             )
             for device, profile in rows
         ],

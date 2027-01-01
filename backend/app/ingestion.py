@@ -24,16 +24,31 @@ def confirm_commands(db: Session, device_id: int, measures: dict[str, float]):
 
 
 def ingest(db: Session, token: str, raw: bytes) -> int | None:
-    """Enregistre les mesures d'un device. Retourne None si le token est inconnu.
-
-    Leve PayloadError si le message ne respecte pas le format du profil.
-    """
+    """Enregistre les mesures d'un device. Retourne None si le token est inconnu."""
     device = db.scalar(select(Device).where(Device.token == token))
-    if device is None:
-        return None
+    return None if device is None else store(db, device, raw)
 
+
+def find_by_topic(db: Session, topic: str) -> tuple[Device, str] | None:
+    """Equipement qui publie sur son propre topic, et la fin du topic s'il est declare avec /#."""
+    best = None
+    for device in db.scalars(select(Device).where(Device.topic.is_not(None))):
+        if device.topic == topic:
+            return device, ""
+        prefix = device.topic.removesuffix("#")
+        if prefix != device.topic and topic.startswith(prefix) and len(topic) > len(prefix):
+            if best is None or len(device.topic) > len(best[0].topic):
+                best = device, topic[len(prefix):]
+    return best
+
+
+def store(db: Session, device: Device, raw: bytes, subtopic: str = "") -> int:
+    """Traduit et enregistre un message. Leve PayloadError s'il ne respecte pas le format du profil."""
     profile = db.get(DeviceProfile, device.profile_id)
-    measures, errors = translate(decode(raw, profile.data_format), profile.mapping)
+    payload = decode(raw, profile.data_format)
+    if subtopic:  # maison/salon/# : la fin du topic nomme la mesure
+        payload = {subtopic.replace("/", "."): payload["value"] if set(payload) == {"value"} else payload}
+    measures, errors = translate(payload, profile.mapping)
     for error in errors:
         logger.warning("Device %s, mesure rejetee : %s", device.id, error)
 

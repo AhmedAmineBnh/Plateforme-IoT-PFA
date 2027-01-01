@@ -52,6 +52,10 @@ class Device(Base):
     token: Mapped[str] = mapped_column(String(64), unique=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("device_profiles.id"))
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Topic MQTT propre a l'appareil ; vide, il publie sur devices/{token}/telemetry.
+    topic: Mapped[str | None] = mapped_column(String(200), unique=True)
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
     created_at: Mapped[datetime] = created_at_column()
 
     @property

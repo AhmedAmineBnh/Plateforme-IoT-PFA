@@ -1,7 +1,8 @@
-"""Lecture d'un message brut (JSON, XML ou CSV) vers un dictionnaire."""
+"""Lecture d'un message brut (JSON, XML, CSV ou format detecte) vers un dictionnaire."""
 import csv
 import io
 import json
+import re
 
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
@@ -64,7 +65,53 @@ def decode_csv(raw: bytes) -> dict:
     return dict(zip(headers, map(parse_text, cells)))
 
 
-DECODERS = {"json": decode_json, "xml": decode_xml, "csv": decode_csv}
+STATES = {"on": True, "true": True, "yes": True, "open": True, "off": False, "false": False, "no": False, "closed": False}
+PAIR = re.compile(r"\s*([^\s=:&;,]+)\s*[=:]\s*([^\s&;,]+)\s*(?:[&;,\s]|$)")
+
+
+def normalize(value):
+    """Format detecte : "23.4" devient un nombre, "ON" un booleen."""
+    if isinstance(value, dict):
+        return {key: normalize(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [normalize(item) for item in value]
+    if isinstance(value, str):
+        state = STATES.get(value.strip().lower())
+        return parse_text(value) if state is None else state
+    return value
+
+
+def read_pairs(text: str) -> dict:
+    """temp=23.4&hum=60, temp:23.4;hum:60... Dictionnaire vide si le texte a une autre forme."""
+    values, position = {}, 0
+    while position < len(text):
+        match = PAIR.match(text, position)
+        if match is None:
+            return {}
+        values[match[1]] = match[2]
+        position = match.end()
+    return values
+
+
+def decode_auto(raw: bytes) -> dict:
+    """Reconnait JSON, XML, CSV, cle=valeur ou une valeur seule (rangee sous "value")."""
+    text = raw.decode("utf-8-sig").strip()
+    if not text:
+        raise PayloadError("message vide")
+    if text.startswith("<"):
+        return normalize(decode_xml(raw))
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        if text[0] in "{[":
+            raise PayloadError("JSON invalide") from None
+        payload = read_pairs(text) or (decode_csv(raw) if "\n" in text else text)
+    if isinstance(payload, list):
+        payload = {str(index): item for index, item in enumerate(payload)}
+    return normalize(payload if isinstance(payload, dict) else {"value": payload})
+
+
+DECODERS = {"json": decode_json, "xml": decode_xml, "csv": decode_csv, "auto": decode_auto}
 
 
 def decode(raw: bytes, data_format: str) -> dict:

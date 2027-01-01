@@ -19,7 +19,10 @@ def widget(kind, device_id, data_key):
     return {"type": kind, "device_id": device_id, "data_key": data_key, "layout": LAYOUT}
 
 
-@pytest.mark.parametrize("kind", ["switch", "slider", "value", "gauge", "line", "bar", "history", "alarms"])
+@pytest.mark.parametrize("kind", [
+    "switch", "slider", "value", "gauge", "line", "bar", "history", "alarms",
+    "map", "dial", "level", "battery", "signal",
+])
 def test_every_widget_type_is_saved(admin_client, kind):
     page_id = create_page(admin_client, "Page", [widget(kind, None, None)])
     assert admin_client.get(f"/pages/{page_id}").json()["widgets"][0]["type"] == kind

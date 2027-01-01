@@ -3,10 +3,12 @@ import math
 
 
 def flatten(payload: dict, prefix: str = "") -> dict:
-    """{"data": {"temp_c": 23}} devient {"data.temp_c": 23}."""
+    """{"data": [{"temp_c": 23}]} devient {"data.0.temp_c": 23}."""
     flat = {}
     for key, value in payload.items():
         path = f"{prefix}{key}"
+        if isinstance(value, list):
+            value = dict(enumerate(value))
         if isinstance(value, dict):
             flat.update(flatten(value, f"{path}."))
         else:

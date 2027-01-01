@@ -4,6 +4,8 @@ from app.migrations import add_missing_columns
 
 OLD_DATABASE = [
     "CREATE TABLE device_profiles (id INTEGER PRIMARY KEY, name VARCHAR(100))",
+    "CREATE TABLE devices (id INTEGER PRIMARY KEY, name VARCHAR(100))",
+    "INSERT INTO devices VALUES (1, 'Salle 1')",
     "CREATE TABLE rules (id INTEGER PRIMARY KEY, data_key VARCHAR(100), operator VARCHAR(2), threshold FLOAT)",
     "CREATE TABLE alarms (id INTEGER PRIMARY KEY, rule_id INTEGER, value FLOAT, created_at TIMESTAMP)",
     "INSERT INTO device_profiles VALUES (1, 'ancien')",
@@ -25,6 +27,7 @@ def test_old_database_is_completed_without_losing_data():
 
     with engine.connect() as connection:
         assert connection.execute(text("SELECT name, data_format FROM device_profiles")).one() == ("ancien", "json")
+        assert connection.execute(text("SELECT name, topic, latitude FROM devices")).one() == ("Salle 1", None, None)
         query = "SELECT data_key, operator, threshold, resolved_at = created_at FROM alarms WHERE id = 1"
         assert connection.execute(text(query)).one() == ("temperature", ">", 30, 1)
         assert connection.scalar(text("SELECT resolved_at FROM alarms WHERE id = 2")) is None
