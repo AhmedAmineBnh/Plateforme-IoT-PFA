@@ -4,22 +4,26 @@ import { MAX_GRID_ROWS } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import { listDevices, type DeviceBinding } from '../api/devices';
+import { readOverview } from '../api/overview';
 import { listProfiles } from '../api/profiles';
 import {
-  ActuatorCommandControls, getActuatorOptions, type ActuatorOption,
+  ActuatorCommandControls, getActuatorOptions, type ActuatorOption, type CommandControl,
 } from '../components/ActuatorCommandControls';
 import {
   dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes,
-  type Geometry, type GridSize, type WidgetDraft, type WidgetType,
+  type Geometry, type GridSize, type WidgetDraft,
 } from '../dashboard/layout';
+import { AlarmList } from '../dashboard/AlarmList';
+import { DeviceWidget, PositionMap } from '../dashboard/DeviceWidget';
 import { getMeasurementSources, type MeasurementSource } from '../dashboard/measurementSources';
 import { MeasurementWidget } from '../dashboard/MeasurementWidget';
 import { PageAssignmentsPanel } from '../dashboard/PageAssignmentsPanel';
 import { useDashboardPages } from '../dashboard/useDashboardPages';
+import { WidgetGallery } from '../dashboard/WidgetGallery';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
 type DeviceCatalog = { status: 'loading' | 'error' } | {
-  status: 'ready'; actuators: ActuatorOption[]; measurements: MeasurementSource[];
+  status: 'ready'; actuators: Record<CommandControl, ActuatorOption[]>; measurements: MeasurementSource[];
 };
 
 const widgetCompactor = { ...noCompactor, preventCollision: true };
@@ -51,9 +55,15 @@ function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, 
             <button type="button" className="devices-secondary" onClick={onRetry}>Réessayer</button>
           </>
         )}
-        {catalog.status === 'ready' && (widget.type === 'switch' ? (
-          <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
+        {catalog.status === 'ready' && (widget.type === 'switch' || widget.type === 'slider' ? (
+          <ActuatorCommandControls control={widget.type} actuators={catalog.actuators[widget.type]} selection={widget} disabled={disabled}
             onSelectionChange={onBind} onSendingChange={setSending} />
+        ) : widget.type === 'alarms' || widget.type === 'map' ? (
+          <DeviceWidget sources={catalog.measurements} selection={widget} disabled={disabled} onSelectionChange={onBind}>
+            {(deviceId) => widget.type === 'map'
+              ? <PositionMap key={deviceId} deviceId={deviceId} />
+              : <AlarmList deviceId={deviceId} />}
+          </DeviceWidget>
         ) : (
           <MeasurementWidget kind={widget.type} sources={catalog.measurements} selection={widget} disabled={disabled}
             onSelectionChange={onBind} />
@@ -74,7 +84,7 @@ export function DashboardEditorPage() {
     updateDraft, updateWidgets, addWidget, retryPages, startNew, openSelected, saveDraft,
   } = useDashboardPages();
   const { widgets } = draft;
-  const [widgetType, setWidgetType] = useState<WidgetType>('switch');
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [interactionSize, setInteractionSize] = useState<GridSize | null>(null);
   const [assignmentsSaving, setAssignmentsSaving] = useState(false);
@@ -93,13 +103,16 @@ export function DashboardEditorPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([listDevices(controller.signal), listProfiles(controller.signal)])
-      .then(([devices, profiles]) => {
+    Promise.all([listDevices(controller.signal), listProfiles(controller.signal), readOverview(controller.signal)])
+      .then(([devices, profiles, overview]) => {
         if (controller.signal.aborted) return;
         setCatalog({
           status: 'ready',
-          actuators: getActuatorOptions(devices, profiles),
-          measurements: getMeasurementSources(devices, profiles),
+          actuators: {
+            switch: getActuatorOptions(devices, profiles, 'switch'),
+            slider: getActuatorOptions(devices, profiles, 'slider'),
+          },
+          measurements: getMeasurementSources(devices, profiles, overview.devices),
         });
       })
       .catch(() => {
@@ -164,18 +177,18 @@ export function DashboardEditorPage() {
           <h1>Tableaux de bord</h1>
           <p>Composez votre page en déplaçant et en redimensionnant les widgets.</p>
         </div>
-        <div className="dashboard-add">
-          <label className="device-field">
-            Type de widget
-            <select value={widgetType} disabled={busy} onChange={(event) => setWidgetType(event.target.value as WidgetType)}>
-              {Object.entries(widgetTypes).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
-            </select>
-          </label>
-          <button type="button" className="devices-secondary" disabled={busy} onClick={() => addWidget(widgetType)}>
-            Ajouter un widget
-          </button>
-        </div>
+        <button type="button" className={galleryOpen ? 'devices-secondary' : 'devices-primary'} disabled={busy}
+          aria-expanded={galleryOpen} onClick={() => setGalleryOpen((open) => !open)}>
+          {galleryOpen ? 'Fermer la bibliothèque' : 'Ajouter un widget'}
+        </button>
       </header>
+
+      {galleryOpen && (
+        <WidgetGallery disabled={busy} onAdd={(type) => {
+          addWidget(type);
+          setGalleryOpen(false);
+        }} />
+      )}
 
       <section className="status-panel dashboard-persistence" aria-label="Enregistrement des tableaux de bord">
         <div className="dashboard-page-actions">

@@ -3,10 +3,12 @@ import math
 
 
 def flatten(payload: dict, prefix: str = "") -> dict:
-    """{"data": {"temp_c": 23}} devient {"data.temp_c": 23}."""
+    """{"data": [{"temp_c": 23}]} devient {"data.0.temp_c": 23}."""
     flat = {}
     for key, value in payload.items():
         path = f"{prefix}{key}"
+        if isinstance(value, list):
+            value = dict(enumerate(value))
         if isinstance(value, dict):
             flat.update(flatten(value, f"{path}."))
         else:
@@ -62,7 +64,10 @@ def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]
             continue
         used.add(path)
         try:
-            measures[name] = convert(flat[path], rule)
+            value = flat[path]
+            if rule.get("type") == "boolean" and value in (0, 1):  # beaucoup de capteurs envoient 0 ou 1
+                value = bool(value)
+            measures[name] = convert(value, rule)
         except ValueError as error:
             errors.append(f"{name}: {error}")
 

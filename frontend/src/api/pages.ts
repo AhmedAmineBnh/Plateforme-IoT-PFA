@@ -2,7 +2,9 @@ import { apiRequest } from './client';
 import { gridColumns, widgetTypes, type WidgetDraft } from '../dashboard/layout';
 
 export type PageSummary = { id: number; title: string };
-export type PageWidget = Omit<WidgetDraft, 'id'>;
+/** Renvoyé par /me/pages seulement : l'utilisateur n'a pas accès aux profils. */
+export type WidgetSource = { device_name: string; unit: string; min: number | null; max: number | null };
+export type PageWidget = Omit<WidgetDraft, 'id'> & { source?: WidgetSource | null };
 export type PageConfiguration = { title: string; widgets: PageWidget[] };
 export type SavedPage = PageSummary & PageConfiguration;
 

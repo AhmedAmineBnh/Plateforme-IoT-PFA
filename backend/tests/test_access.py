@@ -59,3 +59,11 @@ def test_user_reads_history_only_for_own_widgets(admin_client, sign_in):
 
     assert admin_client.get(url, params={"key": "temperature"}, headers=user).status_code == 200
     assert admin_client.get(url, params={"key": "humidity"}, headers=user).status_code == 403
+
+
+def test_admin_reads_every_page_without_assignment(admin_client):
+    page_id = create_page(admin_client, "Usine")
+
+    assert admin_client.get("/me/pages").json() == [{"id": page_id, "title": "Usine"}]
+    assert admin_client.get(f"/me/pages/{page_id}").json()["title"] == "Usine"
+    assert admin_client.get(f"/me/pages/{page_id + 1}").status_code == 404

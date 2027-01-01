@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
+import { Icon } from '../components/Icon';
 
 export function LoginPage({
   onSignIn,
 }: {
   onSignIn: (email: string, password: string) => Promise<void>;
 }) {
+  const [passwordShown, setPasswordShown] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,17 +42,27 @@ export function LoginPage({
       <form className="status-panel login-form" onSubmit={handleSubmit} aria-busy={pending}>
         <label className="login-field">
           Adresse e-mail
-          <input name="email" type="email" autoComplete="username" maxLength={255} required />
+          <span className="login-input">
+            <Icon name="mail" />
+            <input name="email" type="email" autoComplete="username" maxLength={255} required />
+          </span>
         </label>
-        <label className="login-field">
-          Mot de passe
-          <input name="password" type="password" autoComplete="current-password" maxLength={1024} required />
-        </label>
+        <div className="login-field">
+          <label htmlFor="login-password">Mot de passe</label>
+          <span className="login-input">
+            <Icon name="lock" />
+            <input id="login-password" name="password" type={passwordShown ? 'text' : 'password'}
+              autoComplete="current-password" maxLength={1024} required />
+            <button type="button" aria-pressed={passwordShown} aria-label="Afficher le mot de passe"
+              onClick={() => setPasswordShown((shown) => !shown)}>{passwordShown ? 'Masquer' : 'Afficher'}</button>
+          </span>
+        </div>
         {error && <p className="login-error" role="alert">{error}</p>}
         <button className="login-submit" type="submit" disabled={pending}>
           {pending ? 'Connexion en cours…' : 'Se connecter'}
         </button>
       </form>
+      <p className="login-help">Pas de compte ? Contactez l’administrateur.</p>
     </>
   );
 }

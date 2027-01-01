@@ -5,13 +5,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (enregistre les tables)
 from app.database import Base, engine
+from app.migrations import add_missing_columns
 from app.mqtt_adapter import start_mqtt
-from app.routers import assignments, auth, commands, devices, ingest, me, pages, profiles, rules, stream, telemetry
+from app.routers import (
+    assignments, auth, commands, devices, ingest, me, overview, pages, profiles, rules, sensor_models, stream,
+    telemetry,
+)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    add_missing_columns(engine)
     mqtt_client = start_mqtt()
     yield
     if mqtt_client:
@@ -30,6 +35,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(profiles.router)
+app.include_router(sensor_models.router)
 app.include_router(devices.router)
 app.include_router(pages.router)
 app.include_router(assignments.router)
@@ -38,6 +44,7 @@ app.include_router(commands.router)
 app.include_router(ingest.router)
 app.include_router(telemetry.router)
 app.include_router(rules.router)
+app.include_router(overview.router)
 app.include_router(stream.router)
 
 

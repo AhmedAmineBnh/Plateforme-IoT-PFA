@@ -38,6 +38,7 @@ class DeviceProfile(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     device_type: Mapped[str] = mapped_column(String(20), default="sensor")
     protocol: Mapped[str] = mapped_column(String(10), default="mqtt")
+    data_format: Mapped[str] = mapped_column(String(10), default="json", server_default="json")
     data_keys: Mapped[list] = mapped_column(JSON, default=list)
     mapping: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = created_at_column()
@@ -51,6 +52,10 @@ class Device(Base):
     token: Mapped[str] = mapped_column(String(64), unique=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("device_profiles.id"))
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Topic MQTT propre a l'appareil ; vide, il publie sur devices/{token}/telemetry.
+    topic: Mapped[str | None] = mapped_column(String(200), unique=True)
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
     created_at: Mapped[datetime] = created_at_column()
 
     @property
@@ -99,8 +104,13 @@ class Alarm(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     rule_id: Mapped[int] = mapped_column(ForeignKey("rules.id", ondelete="CASCADE"))
     device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    # Copie de la condition : modifier la regle ne reecrit pas l'historique.
+    data_key: Mapped[str | None] = mapped_column(String(100))
+    operator: Mapped[str | None] = mapped_column(String(2))
+    threshold: Mapped[float | None]
     value: Mapped[float]
     created_at: Mapped[datetime] = created_at_column()
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Page(Base):

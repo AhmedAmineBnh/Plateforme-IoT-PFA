@@ -10,34 +10,34 @@ from app.schemas import CommandIn, CommandOut
 from app.security import get_current_user
 from app.translation import to_downlink
 
-router = APIRouter(prefix="/devices", tags=["commandes"])
+router = APIRouter(prefix="/devices", tags=["commandes"], dependencies=[Depends(get_current_user)])
+COMMAND_WIDGETS = ("switch", "slider")
 
 
-def get_allowed_device(
-    user: User = Depends(get_current_user),
-    device: Device = Depends(get_device_or_404),
-    db: Session = Depends(get_db),
-) -> Device:
-    """L'admin commande tout ; l'utilisateur seulement les widgets Commande de ses pages."""
+def check_access(db: Session, user: User, device_id: int, key: str | None = None) -> None:
+    """L'admin commande tout ; l'utilisateur seulement les clés des widgets de commande de ses pages."""
     if user.role == "admin":
-        return device
+        return
     query = (
         select(Widget.id)
         .join(page_users, page_users.c.page_id == Widget.page_id)
-        .where(page_users.c.user_id == user.id, Widget.device_id == device.id, Widget.type == "switch")
+        .where(page_users.c.user_id == user.id, Widget.device_id == device_id, Widget.type.in_(COMMAND_WIDGETS))
         .limit(1)
     )
+    if key is not None:
+        query = query.where(Widget.data_key == key)
     if db.scalar(query) is None:
         raise HTTPException(404, "Device introuvable")
-    return device
 
 
 @router.post("/{device_id}/commands", response_model=CommandOut, status_code=201)
 def send_command(
     data: CommandIn,
-    device: Device = Depends(get_allowed_device),
+    device: Device = Depends(get_device_or_404),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    check_access(db, user, device.id, data.key)
     profile = db.get(DeviceProfile, device.profile_id)
     if profile.device_type != "actuator":
         raise HTTPException(409, "Ce device n'est pas un actionneur")
@@ -61,6 +61,11 @@ def send_command(
 
 
 @router.get("/{device_id}/commands", response_model=list[CommandOut])
-def list_commands(device: Device = Depends(get_allowed_device), db: Session = Depends(get_db)):
+def list_commands(
+    device: Device = Depends(get_device_or_404),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_access(db, user, device.id)
     query = select(Command).where(Command.device_id == device.id).order_by(Command.id.desc()).limit(20)
     return db.scalars(query).all()

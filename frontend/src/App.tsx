@@ -1,37 +1,49 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
 import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
 import { AlarmsPage } from './pages/AlarmsPage';
+import { Icon, type IconName } from './components/Icon';
+import { LoginScene, NightCity } from './components/LoginScene';
 import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
+import { OverviewPage } from './pages/OverviewPage';
 import { ProfilesPage } from './pages/ProfilesPage';
+import { RulesPage } from './pages/RulesPage';
 import { UserDashboardPage, UserPagesPage } from './pages/UserPagesPage';
 
-const adminSections = [
+type AdminSection = { path: string; icon: IconName; title: string; page: ReactNode };
+
+const adminSections: AdminSection[] = [
   {
     path: 'profils',
+    icon: 'profile',
     title: 'Profils',
-    description: 'Définir les types d’équipements et leurs données.',
     page: <ProfilesPage />,
   },
   {
     path: 'equipements',
+    icon: 'device',
     title: 'Équipements',
-    description: 'Rattacher les capteurs et les actionneurs à un profil.',
     page: <DevicesPage />,
   },
-    {
+  {
+    path: 'regles',
+    icon: 'rule',
+    title: 'Règles d’alarme',
+    page: <RulesPage />,
+  },
+  {
     path: 'alarmes',
+    icon: 'alarm',
     title: 'Alarmes',
-    description: 'Suivre les dépassements de seuil.',
     page: <AlarmsPage />,
   },
   {
     path: 'tableaux-de-bord',
+    icon: 'dashboard',
     title: 'Tableaux de bord',
-    description: 'Préparer les pages et les widgets de visualisation.',
     page: <DashboardEditorPage />,
   },
 ];
@@ -39,7 +51,7 @@ const adminSections = [
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <span className="brand-mark" aria-hidden="true" />
+      <span className="brand-mark"><Icon name="hub" /></span>
       Plateforme IoT
     </Link>
   );
@@ -47,14 +59,16 @@ function Brand() {
 
 function PublicLayout() {
   return (
-    <>
-      <header className="app-header">
+    <div className="public-shell">
+      <NightCity />
+      <aside className="public-hero">
         <Brand />
-      </header>
+        <LoginScene />
+      </aside>
       <main className="public-page" id="contenu">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }
 
@@ -62,58 +76,39 @@ function AppLayout({ isAdmin, onSignOut }: { isAdmin: boolean; onSignOut: () => 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#contenu">Aller au contenu</a>
-      <header className="app-header">
-        <Brand />
-        <button type="button" className="sign-in-link" onClick={onSignOut}>
-          Déconnexion
-        </button>
-      </header>
-
       <aside className="sidebar">
+        <Brand />
         <nav aria-label="Navigation principale">
           {isAdmin && (
             <>
               <p className="sidebar-heading">Administration</p>
-              <NavLink className="nav-link" to="/admin" end>Vue d’ensemble</NavLink>
-              {adminSections.map(({ path, title }) => (
+              <NavLink className="nav-link" to="/admin" end>
+                <Icon name="overview" />Vue d’ensemble
+              </NavLink>
+              {adminSections.map(({ path, icon, title }) => (
                 <NavLink className="nav-link" key={path} to={`/admin/${path}`}>
-                  {title}
+                  <Icon name={icon} />{title}
                 </NavLink>
               ))}
             </>
           )}
-          <NavLink className={isAdmin ? 'nav-link viewer-link' : 'nav-link'} to="/app">
-            Espace utilisateur
+          <p className="sidebar-heading">Visualisation</p>
+          <NavLink className="nav-link" to="/app">
+            <Icon name="pages" />Espace utilisateur
           </NavLink>
         </nav>
+        <div className="sidebar-account">
+          <span className="role-badge">{isAdmin ? 'Administrateur' : 'Utilisateur'}</span>
+          <button type="button" className="sign-out" onClick={onSignOut}>
+            <Icon name="logout" />Déconnexion
+          </button>
+        </div>
       </aside>
 
       <main id="contenu" className="page" tabIndex={-1}>
         <Outlet />
       </main>
     </div>
-  );
-}
-
-function AdminOverview() {
-  return (
-    <>
-      <header className="page-heading">
-        <h1>Administration</h1>
-        <p>Configurez vos équipements et les pages de visualisation.</p>
-      </header>
-      <ul className="module-grid" aria-label="Modules d’administration">
-        {adminSections.map(({ path, title, description }) => (
-          <li key={path}>
-            <Link className="module-card" to={path}>
-              <h2>{title}</h2>
-              <p>{description}</p>
-              <span className="module-arrow" aria-hidden="true">→</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
 
@@ -165,11 +160,11 @@ export function App() {
       <Route element={<RequireSession session={activeSession} />}>
         <Route element={<AppLayout isAdmin={isAdmin} onSignOut={handleSignOut} />}>
           <Route path="app">
-            <Route index element={<UserPagesPage />} />
+            <Route index element={<UserPagesPage isAdmin={isAdmin} />} />
             <Route path=":pageId" element={<UserDashboardPage />} />
           </Route>
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
-            <Route index element={<AdminOverview />} />
+            <Route index element={<OverviewPage />} />
             {adminSections.map(({ path, page }) => (
               <Route key={path} path={path} element={page} />
             ))}

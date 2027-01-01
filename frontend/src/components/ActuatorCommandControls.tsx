@@ -1,27 +1,35 @@
 import { useState } from 'react';
 import type { Device, DeviceBinding } from '../api/devices';
-import type { Profile } from '../api/profiles';
+import type { Mapping, Profile } from '../api/profiles';
 import { CommandWidget } from './CommandWidget';
+import { SliderWidget } from './SliderWidget';
+
+export type CommandControl = 'switch' | 'slider';
 
 export type ActuatorOption = {
   id: number;
   name: string;
   commandKeys: string[];
   allowCustomKey: boolean;
+  rules: Mapping;
 };
 
-export function getActuatorOptions(devices: Device[], profiles: Profile[]): ActuatorOption[] {
-  const actuatorProfiles = new Map<number, Pick<ActuatorOption, 'commandKeys' | 'allowCustomKey'>>();
+export function getActuatorOptions(
+  devices: Device[], profiles: Profile[], control: CommandControl = 'switch',
+): ActuatorOption[] {
+  const keyType = control === 'switch' ? 'boolean' : 'number';
+  const actuatorProfiles = new Map<number, Pick<ActuatorOption, 'commandKeys' | 'allowCustomKey' | 'rules'>>();
   for (const profile of profiles) {
     if (profile.device_type !== 'actuator') continue;
 
     const mapping = Object.entries(profile.mapping ?? {});
     const commandKeys = mapping.length > 0
-      ? mapping.filter(([, rule]) => rule && typeof rule === 'object' && 'type' in rule && rule.type === 'boolean')
+      ? mapping.filter(([, rule]) => (rule.type ?? 'number') === keyType)
         .map(([key]) => key)
       : [...new Set(profile.data_keys.filter((key) => key.trim() && Array.from(key).length <= 100))];
     actuatorProfiles.set(profile.id, {
       commandKeys,
+      rules: profile.mapping ?? {},
       allowCustomKey: mapping.length === 0 && commandKeys.length === 0,
     });
   }
@@ -32,7 +40,10 @@ export function getActuatorOptions(devices: Device[], profiles: Profile[]): Actu
   });
 }
 
-export function ActuatorCommandControls({ actuators, selection, onSelectionChange, disabled = false, onSendingChange }: {
+export function ActuatorCommandControls({
+  control = 'switch', actuators, selection, onSelectionChange, disabled = false, onSendingChange,
+}: {
+  control?: CommandControl;
   actuators: ActuatorOption[];
   selection: DeviceBinding;
   onSelectionChange: (next: DeviceBinding) => void;
@@ -43,11 +54,13 @@ export function ActuatorCommandControls({ actuators, selection, onSelectionChang
   const controlsDisabled = disabled || sending;
   const actuator = actuators.find(({ id }) => id === selection.device_id);
   const commandKeys = actuator?.commandKeys ?? [];
+  const keyLabel = control === 'switch' ? 'booléenne' : 'numérique';
   const selectedKey = selection.data_key ?? '';
   const customKey = selectedKey.trim();
   const commandKey = actuator?.allowCustomKey && Array.from(customKey).length <= 100
     ? customKey
     : (commandKeys.includes(selectedKey) ? selectedKey : '');
+  const rule = actuator && Object.hasOwn(actuator.rules, commandKey) ? actuator.rules[commandKey] : undefined;
 
   function selectKey(key: string) {
     onSelectionChange({ ...selection, data_key: key || null });
@@ -90,10 +103,15 @@ export function ActuatorCommandControls({ actuators, selection, onSelectionChang
         </label>
       </div>
       {actuator && !actuator.allowCustomKey && commandKeys.length === 0 && (
-        <p>Le mapping de ce profil ne définit aucune clé booléenne.</p>
+        <p>Le mapping de ce profil ne définit aucune clé {keyLabel}.</p>
       )}
-      <CommandWidget deviceId={actuator?.id} commandKey={commandKey} disabled={controlsDisabled}
-        onSendingChange={handleSendingChange} />
+      {control === 'switch' ? (
+        <CommandWidget deviceId={actuator?.id} commandKey={commandKey} disabled={controlsDisabled}
+          onSendingChange={handleSendingChange} />
+      ) : actuator && commandKey && (
+        <SliderWidget key={`${actuator.id}/${commandKey}`} deviceId={actuator.id} commandKey={commandKey}
+          unit={rule?.unit} min={rule?.min} max={rule?.max} disabled={controlsDisabled} onSendingChange={handleSendingChange} />
+      )}
     </>
   );
 }

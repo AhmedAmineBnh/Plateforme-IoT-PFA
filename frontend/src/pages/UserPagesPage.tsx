@@ -3,8 +3,13 @@ import { Link, useParams } from 'react-router';
 import { GridLayout, noCompactor, useContainerWidth } from 'react-grid-layout';
 import { ApiError } from '../api/client';
 import { listAssignedPages, loadAssignedPage, type PageSummary, type PageWidget, type SavedPage } from '../api/pages';
+import { Icon } from '../components/Icon';
 import { CommandWidget } from '../components/CommandWidget';
+import { SliderWidget } from '../components/SliderWidget';
+import { AlarmList } from '../dashboard/AlarmList';
+import { PositionMap } from '../dashboard/DeviceWidget';
 import { dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes } from '../dashboard/layout';
+import { measureInfo } from '../dashboard/measureInfo';
 import { MeasurementPreview } from '../dashboard/MeasurementWidget';
 
 type PageList = { status: 'loading' | 'error' } | { status: 'ready'; pages: PageSummary[] };
@@ -12,7 +17,7 @@ type Dashboard = { status: 'loading' | 'error' | 'unavailable' } | { status: 're
 
 const assignmentCheckMs = 5_000;
 
-export function UserPagesPage() {
+export function UserPagesPage({ isAdmin }: { isAdmin: boolean }) {
   const [result, setResult] = useState<PageList>({ status: 'loading' });
   const [request, setRequest] = useState(0);
 
@@ -34,7 +39,12 @@ export function UserPagesPage() {
   return (
     <>
       <header className="page-heading dashboard-heading">
-        <h1>Vos pages</h1>
+        <div>
+          <h1>{isAdmin ? 'Espace utilisateur' : 'Vos pages'}</h1>
+          <p>{isAdmin
+            ? 'Toutes les pages, telles que les utilisateurs les voient.'
+            : 'Les tableaux de bord qui vous sont attribués.'}</p>
+        </div>
         <button className="devices-secondary" type="button" disabled={result.status === 'loading'} onClick={refresh}>
           Actualiser
         </button>
@@ -47,10 +57,11 @@ export function UserPagesPage() {
         </div>
       )}
       {result.status === 'ready' && (result.pages.length > 0 ? (
-        <ul className="module-grid" aria-label="Pages attribuées">
+        <ul className="module-grid" aria-label="Pages disponibles">
           {result.pages.map(({ id, title }) => (
             <li key={id}>
               <Link className="module-card user-page-card" to={`/app/${id}`}>
+                <span className="card-icon"><Icon name="dashboard" /></span>
                 <h2>{title}</h2>
                 <span className="module-arrow" aria-hidden="true">→</span>
               </Link>
@@ -58,31 +69,50 @@ export function UserPagesPage() {
           ))}
         </ul>
       ) : (
-        <div className="status-panel"><p>Aucune page ne vous est attribuée.</p></div>
+        <div className="status-panel">
+          {isAdmin
+            ? <p>Aucune page pour le moment. <Link className="return-link" to="/admin/tableaux-de-bord">Créer un tableau de bord</Link></p>
+            : <p>Aucune page ne vous est attribuée.</p>}
+        </div>
       ))}
     </>
   );
 }
 
+function WidgetContent({ widget }: { widget: PageWidget }) {
+  const { type, device_id: deviceId, data_key: key, source } = widget;
+  if (deviceId === null) return <p>Aucune source configurée.</p>;
+  if (type === 'alarms') return <AlarmList deviceId={deviceId} />;
+  if (type === 'map') return <PositionMap key={deviceId} deviceId={deviceId} />;
+  if (key === null) return <p>Aucune source configurée.</p>;
+  if (type === 'switch') return <CommandWidget deviceId={deviceId} commandKey={key} transport="polling" />;
+
+  const scale = { unit: source?.unit, min: source?.min, max: source?.max };
+  if (type === 'slider') {
+    return <SliderWidget key={`${deviceId}/${key}`} deviceId={deviceId} commandKey={key} transport="polling" {...scale} />;
+  }
+  return <MeasurementPreview kind={type} deviceId={deviceId} dataKey={key} transport="polling" {...scale} />;
+}
+
 function ViewerWidget({ widget }: { widget: PageWidget }) {
-  const { type, device_id: deviceId, data_key: key } = widget;
-  const { label } = widgetTypes[type];
-  const configured = deviceId !== null && key !== null;
+  const { label } = widgetTypes[widget.type];
+  const title = widget.source?.device_name ?? label;
+  const info = widget.data_key ? measureInfo(widget.data_key) : null;
+  const { icon, tone } = info ?? (widget.type === 'map'
+    ? { icon: 'map' as const, tone: 'tone-teal' }
+    : { icon: 'alarm' as const, tone: 'tone-red' });
 
   return (
-    <article className="dashboard-widget user-dashboard-widget" aria-label={`Widget ${label}`}>
-      <header><h2>{label}</h2></header>
+    <article className="dashboard-widget user-dashboard-widget" aria-label={`Widget ${label} : ${title}`}>
+      <header className="viewer-widget-header">
+        <span className={`card-icon ${tone}`}><Icon name={icon} /></span>
+        <div>
+          <h2>{title}</h2>
+          <p className="user-widget-source">{info && info.label !== label ? `${info.label} · ${label}` : label}</p>
+        </div>
+      </header>
       <div className="dashboard-widget-content">
-        {configured ? (
-          <>
-            <p className="user-widget-source">{key} · Équipement n° {deviceId}</p>
-            {type === 'switch' ? (
-              <CommandWidget deviceId={deviceId} commandKey={key} transport="polling" />
-            ) : (
-              <MeasurementPreview kind={type} deviceId={deviceId} dataKey={key} transport="polling" />
-            )}
-          </>
-        ) : <p>Aucune source configurée.</p>}
+        <WidgetContent widget={widget} />
       </div>
     </article>
   );

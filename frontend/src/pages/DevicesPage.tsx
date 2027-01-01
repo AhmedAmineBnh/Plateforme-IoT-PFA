@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { ApiError } from '../api/client';
 import { deleteDevice, listDevices, saveDevice, type Device, type DeviceInput } from '../api/devices';
 import { listProfiles, type Profile } from '../api/profiles';
 import { ActuatorCommandsPanel } from '../components/ActuatorCommandsPanel';
+import { DeviceConnect } from '../components/DeviceConnect';
+import { DiscoveredDevices } from '../components/DiscoveredDevices';
+import { Icon } from '../components/Icon';
+import { dateTimeFormat } from '../dashboard/measurementFormat';
 import { DeviceForm } from './DeviceForm';
 
 type DevicesState =
@@ -13,76 +16,74 @@ type DevicesState =
 
 type Notice = { type: 'success' | 'error'; message: string };
 
-function DevicesTable({ devices, profiles, busy, deletingId, onEdit, onDelete }: {
+function DeviceCards({ devices, profiles, busy, deletingId, onConnect, onEdit, onDelete }: {
   devices: Device[];
   profiles: Profile[];
   busy: boolean;
   deletingId: number | null;
+  onConnect: (device: Device) => void;
   onEdit: (device: Device) => void;
   onDelete: (device: Device) => void;
 }) {
   const profileNames = new Map(profiles.map(({ id, name }) => [id, name]));
 
   return (
-    <div className="devices-table-scroll" role="region" aria-label="Liste des équipements" tabIndex={0}>
-      <table className="devices-table">
-        <thead>
-          <tr>
-            <th scope="col">Nom</th>
-            <th scope="col">Profil</th>
-            <th scope="col">Jeton</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {devices.map((device) => {
-            const online = device.status === 'online';
-            return (
-              <tr key={device.id}>
-                <th scope="row">{device.name}</th>
-                <td>{profileNames.get(device.profile_id) ?? `Profil n° ${device.profile_id}`}</td>
-                <td><code className="device-token">{device.token}</code></td>
-                <td>
-                  <span className={online ? 'device-status device-status-online' : 'device-status'}>
-                    {online ? 'En ligne' : 'Hors ligne'}
-                  </span>
-                </td>
-                <td>
-                  <div className="devices-actions">
-                    <button
-                      type="button"
-                      className="devices-secondary"
-                      aria-label={`Modifier ${device.name}`}
-                      disabled={busy || profiles.length === 0}
-                      onClick={() => onEdit(device)}
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      type="button"
-                      className="devices-danger"
-                      aria-label={`Supprimer ${device.name}`}
-                      disabled={busy}
-                      onClick={() => onDelete(device)}
-                    >
-                      {deletingId === device.id ? 'Suppression…' : 'Supprimer'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="device-grid" aria-label="Liste des équipements">
+      {devices.map((device) => {
+        const online = device.status === 'online';
+        return (
+          <li key={device.id} className="device-card">
+            <header>
+              <span className="card-icon"><Icon name="device" /></span>
+              <div>
+                <h2>{device.name}</h2>
+                <p>{profileNames.get(device.profile_id) ?? `Profil n° ${device.profile_id}`}</p>
+              </div>
+              <span className={online ? 'device-status device-status-online' : 'device-status'}>
+                {online ? 'En ligne' : 'Hors ligne'}
+              </span>
+            </header>
+            <dl>
+              <dt>Dernier message</dt>
+              <dd>{device.last_seen ? dateTimeFormat.format(new Date(device.last_seen)) : 'Jamais'}</dd>
+              <dt>Jeton</dt>
+              <dd><code className="device-token">{device.token}</code></dd>
+              {device.topic && <><dt>Topic MQTT</dt><dd><code className="device-token">{device.topic}</code></dd></>}
+            </dl>
+            <div className="devices-actions">
+              <button type="button" className="devices-primary" aria-label={`Connecter ${device.name}`} disabled={busy}
+                onClick={() => onConnect(device)}>Connecter</button>
+              <button
+                type="button"
+                className="devices-secondary"
+                aria-label={`Modifier ${device.name}`}
+                disabled={busy}
+                onClick={() => onEdit(device)}
+              >
+                Modifier
+              </button>
+              <button
+                type="button"
+                className="devices-danger"
+                aria-label={`Supprimer ${device.name}`}
+                disabled={busy}
+                onClick={() => onDelete(device)}
+              >
+                {deletingId === device.id ? 'Suppression…' : 'Supprimer'}
+              </button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export function DevicesPage() {
   const [state, setState] = useState<DevicesState>({ status: 'loading' });
   const [loadRequest, setLoadRequest] = useState(0);
-  const [editor, setEditor] = useState<{ device: Device | null } | null>(null);
+  const [editor, setEditor] = useState<{ device: Device | null; topic?: string } | null>(null);
+  const [connectingId, setConnectingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [commandSending, setCommandSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -112,9 +113,10 @@ export function DevicesPage() {
     setLoadRequest((request) => request + 1);
   }
 
-  function openEditor(device: Device | null) {
+  function openEditor(device: Device | null, topic?: string) {
     setNotice(null);
-    setEditor({ device });
+    setConnectingId(null);
+    setEditor({ device, topic });
   }
 
   async function handleSave(input: DeviceInput) {
@@ -122,14 +124,17 @@ export function DevicesPage() {
 
     const id = editor.device?.id;
     const saved = await saveDevice(input, id);
+    // Le profil générique est créé au premier besoin : la liste peut avoir changé.
+    const profiles = await listProfiles(new AbortController().signal).catch(() => null);
     setState((current) => {
       if (current.status !== 'ready') return current;
       const devices = id === undefined
         ? [...current.devices, saved]
         : current.devices.map((device) => device.id === id ? saved : device);
-      return { ...current, devices };
+      return { ...current, devices, profiles: profiles ?? current.profiles };
     });
     setEditor(null);
+    if (id === undefined) setConnectingId(saved.id);
     setNotice({ type: 'success', message: id === undefined ? 'Équipement créé.' : 'Équipement modifié.' });
   }
 
@@ -162,12 +167,14 @@ export function DevicesPage() {
     setNotice({ type: 'success', message });
   }
 
+  const connecting = state.status === 'ready' ? state.devices.find(({ id }) => id === connectingId) : undefined;
+
   return (
     <>
       <header className="page-heading devices-heading">
         <div>
           <h1>Équipements</h1>
-          <p>Associez vos équipements à un profil et consultez leur statut.</p>
+          <p>Ajoutez n’importe quel appareil MQTT ou HTTP et suivez son statut.</p>
         </div>
         <div className="devices-actions">
           <button type="button" className="devices-secondary" disabled={state.status !== 'ready' || busy} onClick={refresh}>
@@ -176,7 +183,7 @@ export function DevicesPage() {
           <button
             type="button"
             className="devices-primary"
-            disabled={state.status !== 'ready' || state.profiles.length === 0 || busy}
+            disabled={state.status !== 'ready' || busy}
             onClick={() => openEditor(null)}
           >
             Nouvel équipement
@@ -190,14 +197,10 @@ export function DevicesPage() {
         </p>
       )}
 
-      {state.status === 'ready' && state.profiles.length === 0 && (
-        <p className="devices-profile-guidance">
-          Créez un profil avant d’ajouter un équipement. <Link className="return-link" to="/admin/profils">Créer un profil</Link>
-        </p>
-      )}
+      <DiscoveredDevices disabled={state.status !== 'ready' || busy} onAdd={(topic) => openEditor(null, topic)} />
 
-      <div className={editor ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
-        <section className="status-panel devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
+      <div className={editor || connecting ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
+        <section className="devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
           {state.status === 'loading' && <p role="status">Chargement des équipements…</p>}
           {state.status === 'error' && (
             <>
@@ -206,12 +209,16 @@ export function DevicesPage() {
             </>
           )}
           {state.status === 'ready' && (state.devices.length === 0 ? <p>Aucun équipement pour le moment.</p> : (
-            <DevicesTable
+            <DeviceCards
               devices={state.devices}
               profiles={state.profiles}
               busy={busy}
               deletingId={deletingId}
-              onEdit={openEditor}
+              onConnect={(device) => {
+                setNotice(null);
+                setConnectingId(device.id);
+              }}
+              onEdit={(device) => openEditor(device)}
               onDelete={handleDelete}
             />
           ))}
@@ -221,9 +228,18 @@ export function DevicesPage() {
           <DeviceForm
             key={editor.device?.id ?? 'new'}
             device={editor.device}
+            suggestedTopic={editor.topic}
             profiles={state.profiles}
             onSave={handleSave}
             onCancel={() => setEditor(null)}
+          />
+        )}
+        {connecting && state.status === 'ready' && (
+          <DeviceConnect
+            key={connecting.id}
+            device={connecting}
+            profile={state.profiles.find(({ id }) => id === connecting.profile_id)}
+            onClose={() => setConnectingId(null)}
           />
         )}
       </div>

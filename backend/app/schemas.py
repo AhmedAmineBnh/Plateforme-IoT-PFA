@@ -1,21 +1,35 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, field_validator, model_validator
 
 
 class MappingRule(BaseModel):
     path: str = Field(min_length=1, max_length=200)
     type: Literal["number", "boolean"] = "number"
     unit: str = ""
-    min: float | None = None
-    max: float | None = None
+    min: float | None = Field(default=None, allow_inf_nan=False)
+    max: float | None = Field(default=None, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> Self:
+        if self.min is not None and self.max is not None and self.min >= self.max:
+            raise ValueError("Le minimum doit être inférieur au maximum")
+        return self
+
+
+class SensorModelOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    mapping: dict[str, MappingRule]
 
 
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     device_type: Literal["sensor", "actuator"] = "sensor"
     protocol: Literal["mqtt", "http"] = "mqtt"
+    data_format: Literal["json", "xml", "csv", "auto"] = "json"
     data_keys: list[str] = []
     mapping: dict[Annotated[str, Field(min_length=1, max_length=100)], MappingRule] = {}
 
@@ -29,16 +43,61 @@ class ProfileOut(ProfileIn):
 
 class DeviceIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    profile_id: int
+    profile_id: int | None = None  # None : profil générique, tout est détecté
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @field_validator("topic")
+    @classmethod
+    def check_topic(cls, topic: str | None) -> str | None:
+        if not topic:
+            return None
+        name = topic.removesuffix("/#")
+        if not name or any(character in name for character in "#+\x00"):
+            raise ValueError("Seul un # final est accepté, par exemple maison/salon/#")
+        if name.startswith("$") or name.split("/")[0] == "devices":
+            raise ValueError("Ce topic est réservé à la plateforme")
+        return topic
+
+    @model_validator(mode="after")
+    def check_position(self) -> Self:
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("La latitude et la longitude vont ensemble")
+        return self
 
 
-class DeviceOut(DeviceIn):
+class DeviceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    name: str
+    profile_id: int
+    topic: str | None
+    latitude: float | None
+    longitude: float | None
     token: str
     status: Literal["online", "offline"]
     last_seen: datetime | None
+
+
+class DiscoveredTopic(BaseModel):
+    topic: str
+    message: str
+    measures: dict[str, float]
+    seen_at: datetime
+
+
+class PositionOut(BaseModel):
+    latitude: float
+    longitude: float
+    ts: datetime | None = None  # None : position fixe
+
+
+class DevicePosition(BaseModel):
+    device_name: str
+    status: Literal["online", "offline"]
+    position: PositionOut | None
 
 
 class TelemetryReading(BaseModel):
@@ -96,6 +155,7 @@ class AlarmOut(BaseModel):
     threshold: float
     value: float
     created_at: datetime
+    resolved_at: datetime | None
 
 
 WIDGET_COLUMNS = {"wide": (12, 4), "medium": (6, 3), "narrow": (1, 1)}
@@ -126,7 +186,10 @@ class WidgetLayout(BaseModel):
 class WidgetData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    type: Literal["switch", "value", "line"]
+    type: Literal[
+        "switch", "slider", "value", "gauge", "line", "bar", "history", "alarms",
+        "map", "dial", "level", "battery", "signal",
+    ]
     device_id: Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)] | None
     data_key: Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"^[^\x00]*$")] | None
     layout: WidgetLayout
@@ -161,3 +224,45 @@ class PageSummary(BaseModel):
 
 class PageDetail(PageSummary):
     widgets: list[WidgetData]
+
+
+class WidgetSource(BaseModel):
+    """Ce que l'utilisateur a besoin de savoir de l'équipement, sans accès aux profils."""
+
+    device_name: str
+    unit: str = ""
+    min: float | None = None
+    max: float | None = None
+
+
+class ViewerWidget(WidgetData):
+    source: WidgetSource | None = None
+
+
+class ViewerPage(PageSummary):
+    widgets: list[ViewerWidget]
+
+
+class LatestMeasure(BaseModel):
+    key: str
+    value: float
+    unit: str
+    type: Literal["number", "boolean"]
+    ts: datetime
+
+
+class OverviewDevice(BaseModel):
+    id: int
+    name: str
+    profile_name: str
+    status: Literal["online", "offline"]
+    last_seen: datetime | None
+    measures: list[LatestMeasure]
+    position: PositionOut | None
+
+
+class OverviewOut(BaseModel):
+    devices: list[OverviewDevice]
+    active_alarm_count: int
+    active_alarms: list[AlarmOut]
+    measures_last_24h: int

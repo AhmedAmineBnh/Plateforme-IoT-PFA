@@ -15,11 +15,13 @@ Vite affiche l’adresse locale à ouvrir. Pour vérifier la compilation, lancer
 | Route | Écran |
 | --- | --- |
 | `/` | Redirection vers la connexion ou l’accueil selon le rôle |
-| `/admin` | Accueil de l’administration |
+| `/admin` | Vue d’ensemble : équipements, alarmes actives, dernières mesures |
 | `/admin/profils` | Liste et gestion des profils |
 | `/admin/equipements` | Liste et gestion des équipements |
+| `/admin/regles` | Gestion des règles d’alarme |
+| `/admin/alarmes` | Alarmes actives et résolues |
 | `/admin/tableaux-de-bord` | Éditeur de tableaux de bord |
-| `/app` | Liste des pages attribuées |
+| `/app` | Liste des pages attribuées ; toutes les pages pour un admin |
 | `/app/:pageId` | Tableau de bord attribué, en lecture seule |
 | `/login` | Formulaire de connexion |
 
@@ -50,11 +52,11 @@ Une réponse `401` à une requête authentifiée ou une déconnexion ramène l�
 
 ## Profils d’équipements (PIOT-30)
 
-Le formulaire gère le type, le protocole, les clés de données et le mapping via `/profiles`. Saisir le mapping sous forme d’objet JSON. `{}` représente un mapping vide.
+Le formulaire gère le type, le protocole, le format (JSON, XML ou CSV) et les mesures via `/profiles`. Chaque mesure a un nom, un chemin dans le message, un type, une unité et des limites. Un modèle de capteur préremplit ces champs. Décocher **Définir les mesures attendues** enregistre un mapping vide : les valeurs numériques sont gardées telles quelles.
 
 ## Équipements (PIOT-58)
 
-Rattacher chaque équipement à un profil existant. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
+Rattacher chaque équipement à un profil, ou garder **Détection automatique**. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
 
 ## Commande d’un actionneur (PIOT-36)
 
@@ -70,7 +72,9 @@ Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les bouton
 
 ## Grille du tableau de bord (PIOT-39)
 
-Dans **Tableaux de bord**, choisir un type puis cliquer sur **Ajouter un widget**. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
+Dans **Tableaux de bord**, cliquer sur **Ajouter un widget** puis choisir un modèle. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
+
+La bibliothèque propose Valeur, Courbe, Barres, Historique, Jauge, Cadran, Réservoir, Batterie, Signal, Carte, Alarmes, Commande et Curseur. La carte utilise Leaflet et les fonds OpenStreetMap : elle demande une connexion Internet. La jauge et le curseur utilisent les limites du profil, ou 0 à 100 par défaut. Le curseur commande les clés numériques d’un actionneur.
 
 Le widget **Commande** utilise les actionneurs existants et affiche leur état renvoyé. Chaque tableau de bord possède une disposition pour les écrans larges, moyens et étroits.
 
