@@ -13,6 +13,9 @@ router = APIRouter(prefix="/me", tags=["espace utilisateur"])
 
 
 def my_pages(user: User):
+    """L'admin consulte toutes les pages ; l'utilisateur seulement celles qui lui sont attribuées."""
+    if user.role == "admin":
+        return select(Page)
     return select(Page).join(page_users, page_users.c.page_id == Page.id).where(page_users.c.user_id == user.id)
 
 

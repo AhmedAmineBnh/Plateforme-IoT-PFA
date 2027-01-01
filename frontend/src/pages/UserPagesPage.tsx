@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { GridLayout, noCompactor, useContainerWidth } from 'react-grid-layout';
 import { ApiError } from '../api/client';
 import { listAssignedPages, loadAssignedPage, type PageSummary, type PageWidget, type SavedPage } from '../api/pages';
+import { Icon } from '../components/Icon';
 import { CommandWidget } from '../components/CommandWidget';
 import { dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes } from '../dashboard/layout';
 import { MeasurementPreview } from '../dashboard/MeasurementWidget';
@@ -12,7 +13,7 @@ type Dashboard = { status: 'loading' | 'error' | 'unavailable' } | { status: 're
 
 const assignmentCheckMs = 5_000;
 
-export function UserPagesPage() {
+export function UserPagesPage({ isAdmin }: { isAdmin: boolean }) {
   const [result, setResult] = useState<PageList>({ status: 'loading' });
   const [request, setRequest] = useState(0);
 
@@ -34,7 +35,12 @@ export function UserPagesPage() {
   return (
     <>
       <header className="page-heading dashboard-heading">
-        <h1>Vos pages</h1>
+        <div>
+          <h1>{isAdmin ? 'Espace utilisateur' : 'Vos pages'}</h1>
+          <p>{isAdmin
+            ? 'Toutes les pages, telles que les utilisateurs les voient.'
+            : 'Les tableaux de bord qui vous sont attribués.'}</p>
+        </div>
         <button className="devices-secondary" type="button" disabled={result.status === 'loading'} onClick={refresh}>
           Actualiser
         </button>
@@ -47,10 +53,11 @@ export function UserPagesPage() {
         </div>
       )}
       {result.status === 'ready' && (result.pages.length > 0 ? (
-        <ul className="module-grid" aria-label="Pages attribuées">
+        <ul className="module-grid" aria-label="Pages disponibles">
           {result.pages.map(({ id, title }) => (
             <li key={id}>
               <Link className="module-card user-page-card" to={`/app/${id}`}>
+                <span className="card-icon"><Icon name="dashboard" /></span>
                 <h2>{title}</h2>
                 <span className="module-arrow" aria-hidden="true">→</span>
               </Link>
@@ -58,7 +65,11 @@ export function UserPagesPage() {
           ))}
         </ul>
       ) : (
-        <div className="status-panel"><p>Aucune page ne vous est attribuée.</p></div>
+        <div className="status-panel">
+          {isAdmin
+            ? <p>Aucune page pour le moment. <Link className="return-link" to="/admin/tableaux-de-bord">Créer un tableau de bord</Link></p>
+            : <p>Aucune page ne vous est attribuée.</p>}
+        </div>
       ))}
     </>
   );

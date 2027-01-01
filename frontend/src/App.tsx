@@ -174,7 +174,7 @@ export function App() {
       <Route element={<RequireSession session={activeSession} />}>
         <Route element={<AppLayout isAdmin={isAdmin} onSignOut={handleSignOut} />}>
           <Route path="app">
-            <Route index element={<UserPagesPage />} />
+            <Route index element={<UserPagesPage isAdmin={isAdmin} />} />
             <Route path=":pageId" element={<UserDashboardPage />} />
           </Route>
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
