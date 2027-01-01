@@ -141,7 +141,7 @@ class WidgetLayout(BaseModel):
 class WidgetData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    type: Literal["switch", "value", "line"]
+    type: Literal["switch", "slider", "value", "gauge", "line", "bar", "history", "alarms"]
     device_id: Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)] | None
     data_key: Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"^[^\x00]*$")] | None
     layout: WidgetLayout
@@ -176,3 +176,20 @@ class PageSummary(BaseModel):
 
 class PageDetail(PageSummary):
     widgets: list[WidgetData]
+
+
+class WidgetSource(BaseModel):
+    """Ce que l'utilisateur a besoin de savoir de l'équipement, sans accès aux profils."""
+
+    device_name: str
+    unit: str = ""
+    min: float | None = None
+    max: float | None = None
+
+
+class ViewerWidget(WidgetData):
+    source: WidgetSource | None = None
+
+
+class ViewerPage(PageSummary):
+    widgets: list[ViewerWidget]

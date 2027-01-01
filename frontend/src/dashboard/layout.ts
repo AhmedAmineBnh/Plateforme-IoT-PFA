@@ -4,8 +4,13 @@ import type { DeviceBinding } from '../api/devices';
 
 export const widgetTypes = {
   switch: { label: 'Commande', height: 7 },
+  slider: { label: 'Curseur', height: 9 },
   value: { label: 'Valeur', height: 6 },
+  gauge: { label: 'Jauge', height: 9 },
   line: { label: 'Courbe', height: 8 },
+  bar: { label: 'Barres', height: 8 },
+  history: { label: 'Historique', height: 9 },
+  alarms: { label: 'Alarmes', height: 8 },
 };
 
 export const gridColumns = { wide: 12, medium: 6, narrow: 1 };

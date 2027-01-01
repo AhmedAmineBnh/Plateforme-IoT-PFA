@@ -79,8 +79,8 @@ export function useDashboardPages() {
   function keepPage({ id, title, widgets }: SavedPage, previousWidgets: WidgetDraft[] = []) {
     const draft = {
       title,
-      widgets: widgets.map((widget, index) => ({
-        ...widget,
+      widgets: widgets.map(({ type, device_id, data_key, layout }, index) => ({
+        type, device_id, data_key, layout,
         id: previousWidgets[index]?.id ?? `widget-${nextWidgetId.current++}`,
       })),
     };

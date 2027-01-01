@@ -4,10 +4,13 @@ import type { TelemetryConnection } from '../api/telemetry';
 import { useLiveMeasurements, type TelemetryTransport } from '../hooks/useLiveMeasurements';
 import type { MeasurementSource } from './measurementSources';
 import { dateTimeFormat, formatMeasurement } from './measurementFormat';
+import { Gauge } from './Gauge';
 import { MeasurementSourceFields } from './MeasurementSourceFields';
 
 const MeasurementChart = lazy(() => import('./MeasurementChart'));
-const chartLimit = 60;
+
+export type MeasurementKind = 'value' | 'gauge' | 'line' | 'bar' | 'history';
+const readingLimits: Record<MeasurementKind, number> = { value: 1, gauge: 1, line: 60, bar: 24, history: 50 };
 const statusMessages: Record<TelemetryConnection, string> = {
   connecting: 'Connexion au flux de télémétrie…',
   connected: 'En attente d’une mesure…',
@@ -16,7 +19,7 @@ const statusMessages: Record<TelemetryConnection, string> = {
 };
 
 export function MeasurementWidget({ kind, sources, selection, disabled, onSelectionChange }: {
-  kind: 'line' | 'value';
+  kind: MeasurementKind;
   sources: MeasurementSource[];
   selection: DeviceBinding;
   disabled: boolean;
@@ -29,20 +32,23 @@ export function MeasurementWidget({ kind, sources, selection, disabled, onSelect
   return (
     <>
       <MeasurementSourceFields sources={sources} selection={selection} disabled={disabled} onSelectionChange={onSelectionChange} />
-      <MeasurementPreview kind={kind} deviceId={source?.id ?? null} dataKey={dataKey} unit={measure?.unit} />
+      <MeasurementPreview kind={kind} deviceId={source?.id ?? null} dataKey={dataKey} unit={measure?.unit}
+        min={measure?.min} max={measure?.max} />
     </>
   );
 }
 
-export function MeasurementPreview({ kind, deviceId, dataKey, unit = '', transport = 'websocket' }: {
-  kind: 'line' | 'value';
+export function MeasurementPreview({ kind, deviceId, dataKey, unit = '', min, max, transport = 'websocket' }: {
+  kind: MeasurementKind;
   deviceId: number | null;
   dataKey: string | null;
   unit?: string;
+  min?: number | null;
+  max?: number | null;
   transport?: TelemetryTransport;
 }) {
   const { connection, fresh, history, readings, retryHistory } = useLiveMeasurements(
-    deviceId, dataKey, kind === 'line' ? chartLimit : 1, false, transport,
+    deviceId, dataKey, readingLimits[kind], false, transport,
   );
   const last = readings.at(-1);
   const status = !last && history === 'loading' ? 'Chargement des mesures enregistrées…' : statusMessages[connection];
@@ -52,20 +58,40 @@ export function MeasurementPreview({ kind, deviceId, dataKey, unit = '', transpo
 
   return (
     <div className="measurement-preview">
-      {last && (kind === 'value' ? (
+      {last && kind === 'gauge' && (
+        <>
+          <Gauge value={last.value} unit={unit} min={min} max={max} />
+          <time className="gauge-time" dateTime={last.ts}>{dateTimeFormat.format(last.timestamp)}</time>
+        </>
+      )}
+      {last && kind === 'history' && (
+        <table className="history-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Valeur</th></tr></thead>
+          <tbody>
+            {[...readings].reverse().map((reading) => (
+              <tr key={reading.id ?? reading.ts}>
+                <td><time dateTime={reading.ts}>{dateTimeFormat.format(reading.timestamp)}</time></td>
+                <td>{formatMeasurement(reading.value, unit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {last && kind === 'value' && (
         <div className="measurement-readout">
           <p>{fresh ? 'Dernière mesure' : 'Dernière mesure connue'}</p>
           <strong className="measurement-value">{formatMeasurement(last.value, unit)}</strong>
           <time dateTime={last.ts}>{dateTimeFormat.format(last.timestamp)}</time>
         </div>
-      ) : (
-        <figure className="measurement-figure" aria-label="Courbe des mesures reçues">
+      )}
+      {last && (kind === 'line' || kind === 'bar') && (
+        <figure className="measurement-figure" aria-label={kind === 'line' ? 'Courbe des mesures reçues' : 'Barres des mesures reçues'}>
           <figcaption>{unit ? `Mesures récentes (${unit})` : 'Mesures récentes'}</figcaption>
           <Suspense fallback={<p role="status">Chargement de la courbe…</p>}>
-            <MeasurementChart readings={readings} unit={unit} />
+            <MeasurementChart kind={kind} readings={readings} unit={unit} />
           </Suspense>
         </figure>
-      ))}
+      )}
       {showStreamStatus && (transport === 'websocket' || history !== 'error') && <p role="status">{status}</p>}
       {history === 'error' && (
         <div className="devices-actions">

@@ -501,8 +501,24 @@ a:focus-visible,
 }
 
 .user-widget-source {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
+}
+
+/* Le contenu occupe la hauteur choisie par l'administrateur. */
+.user-dashboard-widget .dashboard-widget-content {
+  container-type: size;
+  overflow: auto;
+}
+
+.user-dashboard-widget .measurement-chart {
+  height: max(7rem, calc(100cqh - 2rem));
+}
+
+.user-dashboard-widget .gauge {
+  max-width: min(100%, max(9rem, calc((100cqh - 3.5rem) * 1.85)));
 }
 
 .dashboard-grid-region {
@@ -621,11 +637,101 @@ a:focus-visible,
 }
 
 .measurement-value {
-  color: var(--accent);
   font-size: clamp(1.3rem, 4vw, 1.8rem);
   line-height: 1.2;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+
+.gauge {
+  display: grid;
+  justify-items: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 15rem;
+}
+
+.gauge svg {
+  width: 100%;
+}
+
+.gauge .measurement-value {
+  margin-top: -2.4rem;
+}
+
+.gauge-range {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.gauge-time {
+  justify-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table :is(th, td) {
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.history-table th {
+  color: var(--muted);
+}
+
+.history-table :is(th, td):last-child {
+  text-align: right;
+}
+
+.alarm-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alarm-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.alarm-list time {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.slider-widget {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.slider-widget input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.slider-widget input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.slider-widget .devices-notice {
+  color: var(--accent);
 }
 
 .dashboard-widget-actions {

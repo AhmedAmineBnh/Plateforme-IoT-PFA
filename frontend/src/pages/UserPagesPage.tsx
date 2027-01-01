@@ -5,6 +5,8 @@ import { ApiError } from '../api/client';
 import { listAssignedPages, loadAssignedPage, type PageSummary, type PageWidget, type SavedPage } from '../api/pages';
 import { Icon } from '../components/Icon';
 import { CommandWidget } from '../components/CommandWidget';
+import { SliderWidget } from '../components/SliderWidget';
+import { AlarmList } from '../dashboard/AlarmWidget';
 import { dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes } from '../dashboard/layout';
 import { MeasurementPreview } from '../dashboard/MeasurementWidget';
 
@@ -75,25 +77,32 @@ export function UserPagesPage({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
+function WidgetContent({ widget }: { widget: PageWidget }) {
+  const { type, device_id: deviceId, data_key: key, source } = widget;
+  if (deviceId === null) return <p>Aucune source configurée.</p>;
+  if (type === 'alarms') return <AlarmList deviceId={deviceId} />;
+  if (key === null) return <p>Aucune source configurée.</p>;
+  if (type === 'switch') return <CommandWidget deviceId={deviceId} commandKey={key} transport="polling" />;
+
+  const scale = { unit: source?.unit, min: source?.min, max: source?.max };
+  if (type === 'slider') {
+    return <SliderWidget key={`${deviceId}/${key}`} deviceId={deviceId} commandKey={key} transport="polling" {...scale} />;
+  }
+  return <MeasurementPreview kind={type} deviceId={deviceId} dataKey={key} transport="polling" {...scale} />;
+}
+
 function ViewerWidget({ widget }: { widget: PageWidget }) {
-  const { type, device_id: deviceId, data_key: key } = widget;
-  const { label } = widgetTypes[type];
-  const configured = deviceId !== null && key !== null;
+  const { label } = widgetTypes[widget.type];
+  const title = widget.source?.device_name ?? label;
 
   return (
-    <article className="dashboard-widget user-dashboard-widget" aria-label={`Widget ${label}`}>
-      <header><h2>{label}</h2></header>
+    <article className="dashboard-widget user-dashboard-widget" aria-label={`Widget ${label} : ${title}`}>
+      <header>
+        <h2>{title}</h2>
+        <p className="user-widget-source">{widget.data_key ? `${widget.data_key} · ${label}` : label}</p>
+      </header>
       <div className="dashboard-widget-content">
-        {configured ? (
-          <>
-            <p className="user-widget-source">{key} · Équipement n° {deviceId}</p>
-            {type === 'switch' ? (
-              <CommandWidget deviceId={deviceId} commandKey={key} transport="polling" />
-            ) : (
-              <MeasurementPreview kind={type} deviceId={deviceId} dataKey={key} transport="polling" />
-            )}
-          </>
-        ) : <p>Aucune source configurée.</p>}
+        <WidgetContent widget={widget} />
       </div>
     </article>
   );

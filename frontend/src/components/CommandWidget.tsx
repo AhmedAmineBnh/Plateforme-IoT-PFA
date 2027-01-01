@@ -1,21 +1,13 @@
 import { useState } from 'react';
-import { ApiError } from '../api/client';
 import { sendDeviceCommand } from '../api/devices';
 import { useActuatorState } from '../hooks/useActuatorState';
 import type { TelemetryTransport } from '../hooks/useLiveMeasurements';
+import { commandErrorMessage } from './commandErrors';
 import { ActuatorState } from './ActuatorState';
 
 type CommandResult =
   | { status: 'sending' }
   | { status: 'sent' | 'error'; deviceId: number; commandKey: string; message: string };
-
-const commandErrors: Partial<Record<number, string>> = {
-  403: 'Vous n’avez pas l’autorisation d’envoyer cette commande.',
-  404: 'Cet équipement est introuvable. Actualisez la liste.',
-  409: 'Cet équipement n’est plus configuré comme actionneur.',
-  422: 'La commande ne correspond pas au mapping du profil. Vérifiez sa configuration.',
-  503: 'Le broker MQTT est indisponible. Réessayez plus tard.',
-};
 
 export function CommandWidget({ deviceId, commandKey, disabled = false, onSendingChange, transport = 'websocket' }: {
   deviceId: number | undefined;
@@ -42,8 +34,7 @@ export function CommandWidget({ deviceId, commandKey, disabled = false, onSendin
       const message = value ? 'Commande ON envoyée.' : 'Commande OFF envoyée.';
       setResult({ status: 'sent', deviceId, commandKey, message });
     } catch (error) {
-      const detail = error instanceof ApiError ? commandErrors[error.status] : undefined;
-      const message = detail ?? 'Impossible de vérifier l’envoi de la commande.';
+      const message = commandErrorMessage(error);
       setResult({ status: 'error', deviceId, commandKey, message });
     } finally {
       onSendingChange?.(false);

@@ -6,12 +6,13 @@ import 'react-resizable/css/styles.css';
 import { listDevices, type DeviceBinding } from '../api/devices';
 import { listProfiles } from '../api/profiles';
 import {
-  ActuatorCommandControls, getActuatorOptions, type ActuatorOption,
+  ActuatorCommandControls, getActuatorOptions, type ActuatorOption, type CommandControl,
 } from '../components/ActuatorCommandControls';
 import {
   dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes,
   type Geometry, type GridSize, type WidgetDraft, type WidgetType,
 } from '../dashboard/layout';
+import { AlarmWidget } from '../dashboard/AlarmWidget';
 import { getMeasurementSources, type MeasurementSource } from '../dashboard/measurementSources';
 import { MeasurementWidget } from '../dashboard/MeasurementWidget';
 import { PageAssignmentsPanel } from '../dashboard/PageAssignmentsPanel';
@@ -19,7 +20,7 @@ import { useDashboardPages } from '../dashboard/useDashboardPages';
 import { WidgetGeometryForm } from '../dashboard/WidgetGeometryForm';
 
 type DeviceCatalog = { status: 'loading' | 'error' } | {
-  status: 'ready'; actuators: ActuatorOption[]; measurements: MeasurementSource[];
+  status: 'ready'; actuators: Record<CommandControl, ActuatorOption[]>; measurements: MeasurementSource[];
 };
 
 const widgetCompactor = { ...noCompactor, preventCollision: true };
@@ -51,9 +52,11 @@ function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, 
             <button type="button" className="devices-secondary" onClick={onRetry}>Réessayer</button>
           </>
         )}
-        {catalog.status === 'ready' && (widget.type === 'switch' ? (
-          <ActuatorCommandControls actuators={catalog.actuators} selection={widget} disabled={disabled}
+        {catalog.status === 'ready' && (widget.type === 'switch' || widget.type === 'slider' ? (
+          <ActuatorCommandControls control={widget.type} actuators={catalog.actuators[widget.type]} selection={widget} disabled={disabled}
             onSelectionChange={onBind} onSendingChange={setSending} />
+        ) : widget.type === 'alarms' ? (
+          <AlarmWidget sources={catalog.measurements} selection={widget} disabled={disabled} onSelectionChange={onBind} />
         ) : (
           <MeasurementWidget kind={widget.type} sources={catalog.measurements} selection={widget} disabled={disabled}
             onSelectionChange={onBind} />
@@ -98,7 +101,10 @@ export function DashboardEditorPage() {
         if (controller.signal.aborted) return;
         setCatalog({
           status: 'ready',
-          actuators: getActuatorOptions(devices, profiles),
+          actuators: {
+            switch: getActuatorOptions(devices, profiles, 'switch'),
+            slider: getActuatorOptions(devices, profiles, 'slider'),
+          },
           measurements: getMeasurementSources(devices, profiles),
         });
       })
