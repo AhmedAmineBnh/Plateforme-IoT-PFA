@@ -836,6 +836,29 @@ a:focus-visible,
   background: var(--accent-soft);
 }
 
+.device-status-alarm {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.rule-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 0.85rem;
+}
+
+.rule-form-panel {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.rule-form-panel h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
 .devices-profile-guidance {
   color: var(--muted);
   background: #edf3f4;

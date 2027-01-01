@@ -8,6 +8,7 @@ import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilesPage } from './pages/ProfilesPage';
+import { RulesPage } from './pages/RulesPage';
 import { UserDashboardPage, UserPagesPage } from './pages/UserPagesPage';
 
 type AdminSection = { path: string; icon: IconName; title: string; description: string; page: ReactNode };
@@ -26,6 +27,13 @@ const adminSections: AdminSection[] = [
     title: 'Équipements',
     description: 'Rattacher les capteurs et les actionneurs à un profil.',
     page: <DevicesPage />,
+  },
+  {
+    path: 'regles',
+    icon: 'rule',
+    title: 'Règles d’alarme',
+    description: 'Choisir les seuils qui déclenchent une alarme.',
+    page: <RulesPage />,
   },
   {
     path: 'alarmes',

@@ -110,6 +110,7 @@ class AlarmOut(BaseModel):
     threshold: float
     value: float
     created_at: datetime
+    resolved_at: datetime | None
 
 
 WIDGET_COLUMNS = {"wide": (12, 4), "medium": (6, 3), "narrow": (1, 1)}

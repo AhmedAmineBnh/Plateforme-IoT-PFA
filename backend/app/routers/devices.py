@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from app.alarms import resolve_alarms
 from app.database import get_db
-from app.models import Device, DeviceProfile, Telemetry, Widget
+from app.models import Alarm, Device, DeviceProfile, Telemetry, Widget
 from app.schemas import DeviceIn, DeviceOut
 from app.security import require_admin
 
@@ -52,6 +53,8 @@ def update_device(
     db: Session = Depends(get_db),
 ):
     check_profile(db, data.profile_id)
+    if device.profile_id != data.profile_id:
+        resolve_alarms(db, Alarm.device_id == device.id)  # les regles de l'ancien profil ne s'appliquent plus
     device.name = data.name
     device.profile_id = data.profile_id
     db.commit()

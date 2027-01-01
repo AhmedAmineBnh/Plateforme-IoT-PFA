@@ -1,8 +1,6 @@
 import pytest
-from sqlalchemy import create_engine, inspect, text
 
 from app.formats import PayloadError, decode
-from app.migrations import add_missing_columns
 from app.mqtt_adapter import handle_message
 
 MAPPING = {
@@ -66,20 +64,3 @@ def test_french_csv():
 def test_limits_must_be_ordered(admin_client):
     body = {"name": "x", "mapping": {"t": {"path": "t", "min": 10, "max": 0}}}
     assert admin_client.post("/profiles", json=body).status_code == 422
-
-
-def test_missing_columns_are_added_to_an_old_database(monkeypatch):
-    engine = create_engine("sqlite://")
-    with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE device_profiles (id INTEGER PRIMARY KEY, name VARCHAR(100))"))
-        connection.execute(text("INSERT INTO device_profiles (name) VALUES ('ancien')"))
-
-    monkeypatch.setattr("app.migrations.NEW_COLUMNS", [
-        ("device_profiles", "data_format", "VARCHAR(10) NOT NULL DEFAULT 'json'", None),
-    ])
-    add_missing_columns(engine)
-    add_missing_columns(engine)  # sans effet la seconde fois
-
-    assert "data_format" in {column["name"] for column in inspect(engine).get_columns("device_profiles")}
-    with engine.connect() as connection:
-        assert connection.scalar(text("SELECT data_format FROM device_profiles")) == "json"

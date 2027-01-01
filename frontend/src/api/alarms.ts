@@ -1,14 +1,16 @@
 import { apiRequest } from './client';
+import type { RuleOperator } from './rules';
 
 export type Alarm = {
   id: number;
   device_id: number;
   device_name: string;
   data_key: string;
-  operator: '>' | '<' | '=';
+  operator: RuleOperator;
   threshold: number;
   value: number;
   created_at: string;
+  resolved_at: string | null;
 };
 
 export async function listAlarms(signal: AbortSignal): Promise<Alarm[]> {
