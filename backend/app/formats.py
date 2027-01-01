@@ -35,7 +35,7 @@ def xml_children(element) -> dict:
     for child in element:
         name = child.tag.rsplit("}", 1)[-1]  # sans l'espace de noms
         if name in values:
-            raise PayloadError(f"balise repetee : {name}")
+            raise PayloadError(f"balise répétée : {name}")
         values[name] = xml_children(child) if len(child) else parse_text(child.text)
     return values
 
@@ -54,11 +54,11 @@ def decode_csv(raw: bytes) -> dict:
     delimiter = ";" if ";" in text.split("\n", 1)[0] else ","
     rows = [row for row in csv.reader(io.StringIO(text), delimiter=delimiter) if any(cell.strip() for cell in row)]
     if len(rows) != 2:
-        raise PayloadError("une ligne d'en-tetes et une ligne de valeurs sont attendues")
+        raise PayloadError("une ligne d'en-têtes et une ligne de valeurs sont attendues")
 
     headers = [header.strip() for header in rows[0]]
     if not all(headers) or len(set(headers)) != len(headers) or len(headers) != len(rows[1]):
-        raise PayloadError("les en-tetes et les valeurs ne correspondent pas")
+        raise PayloadError("les en-têtes et les valeurs ne correspondent pas")
     cells = rows[1]
     if delimiter == ";":  # export francais : la virgule est decimale
         cells = [cell.replace(",", ".") for cell in cells]

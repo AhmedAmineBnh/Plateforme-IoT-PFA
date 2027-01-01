@@ -1,23 +1,32 @@
 from secrets import token_hex
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import discovery
 from app.alarms import resolve_alarms
 from app.database import get_db
+from app.device_import import ImportFileError, import_devices
 from app.formats import PayloadError, decode
 from app.ingestion import find_by_topic
 from app.models import Alarm, Device, DeviceProfile, Telemetry, Widget
-from app.schemas import DeviceIn, DeviceOut, DiscoveredTopic
+from app.routers.ingest import read_body
+from app.schemas import DeviceIn, DeviceOut, DiscoveredTopic, ImportResult
 from app.security import require_admin
 from app.translation import translate
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 admin_only = [Depends(require_admin)]
 GENERIC_PROFILE = "Appareil générique"
+IMPORT_DOC = {
+    "requestBody": {
+        "required": True,
+        "description": "CSV avec une colonne nom et une colonne identifiant, separees par , ; ou une tabulation.",
+        "content": {"text/csv": {"example": "nom;identifiant\nSonde serre;SN-001\nSonde cave;SN-002"}},
+    }
+}
 
 
 def get_device_or_404(device_id: int, db: Session = Depends(get_db)) -> Device:
@@ -42,6 +51,12 @@ def choose_profile(db: Session, profile_id: int | None) -> int:
 
 
 def save(db: Session, device: Device) -> Device:
+    if device.identifier:
+        with db.no_autoflush:
+            same = select(Device.id).where(func.lower(Device.identifier) == device.identifier.lower())
+            if db.scalar(same if device.id is None else same.where(Device.id != device.id)) is not None:
+                db.rollback()
+                raise HTTPException(409, "Cet identifiant est déjà utilisé par un autre équipement")
     try:
         db.add(device)
         db.commit()
@@ -63,6 +78,24 @@ def readable_measures(raw: bytes) -> dict[str, float]:
 def create_device(data: DeviceIn, db: Session = Depends(get_db)):
     values = data.model_dump() | {"profile_id": choose_profile(db, data.profile_id)}
     return save(db, Device(**values, token=token_hex(16)))
+
+
+@router.post("/import", response_model=ImportResult, dependencies=admin_only, openapi_extra=IMPORT_DOC)
+def import_device_file(profile_id: int, raw: bytes = Depends(read_body), db: Session = Depends(get_db)):
+    """Cree les equipements d'un CSV avec le meme profil, et donne le resultat de chaque ligne."""
+    choose_profile(db, profile_id)
+    try:
+        lines = import_devices(db, profile_id, raw)
+    except ImportFileError as error:
+        raise HTTPException(422, str(error))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Un autre import est en cours. Aucun équipement créé, réessayez.")
+    statuses = [line.status for line in lines]
+    return ImportResult(
+        created=statuses.count("created"), duplicates=statuses.count("duplicate"), errors=statuses.count("error"),
+        lines=lines,
+    )
 
 
 @router.get("", response_model=list[DeviceOut], dependencies=admin_only)
@@ -94,6 +127,8 @@ def update_device(
     db: Session = Depends(get_db),
 ):
     values = data.model_dump() | {"profile_id": choose_profile(db, data.profile_id)}
+    if "identifier" not in data.model_fields_set:
+        del values["identifier"]  # un client qui ignore ce champ ne l'efface pas
     if device.profile_id != values["profile_id"]:
         resolve_alarms(db, Alarm.device_id == device.id)  # les regles de l'ancien profil ne s'appliquent plus
     for field, value in values.items():

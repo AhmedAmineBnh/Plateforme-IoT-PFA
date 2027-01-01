@@ -148,6 +148,16 @@ Le champ `data_format` du profil choisit le format reçu, en MQTT comme en HTTP.
 
 Le CSV contient une ligne d’en-têtes et une ligne de valeurs. Avec le séparateur `;`, la virgule est décimale. En HTTP, un message illisible renvoie `422`. Les commandes envoyées aux actionneurs restent en JSON.
 
+### Tester un message
+
+`POST /profiles/test-message` (admin) lit un message avec la configuration en cours de saisie, sans rien enregistrer :
+
+```json
+{"data_format": "json", "mapping": {"temperature": {"path": "t", "unit": "°C", "max": 80}}, "message": "{\"t\": 23.4, \"bruit\": 3}"}
+```
+
+La réponse contient `measures` (clé, valeur, unité, type), `rejected` (clé et raison) et `missing` (mesures du mapping absentes du message). Si le message est illisible, `error` donne la raison.
+
 ### Modèles de capteurs
 
 `GET /sensor-models` (admin) propose DHT22, DS18B20, BMP280, HC-SR04, PIR et MQ-2. Choisir un modèle préremplit les mesures, les unités et les limites du profil. Pour le MQ-2, la carte doit convertir la valeur brute en ppm.
@@ -168,6 +178,30 @@ Les textes sans valeur numérique sont ignorés. Un profil dédié reste utile p
 - **Appareil programmable** (ESP32, Arduino, Raspberry Pi) : le bouton **Connecter** donne le topic MQTT, l’adresse HTTP, un exemple de message et un code Arduino, puis signale le premier message reçu.
 - **Appareil qui impose son topic** (Tasmota, Zigbee2MQTT, Shelly…) : indiquer ce topic dans l’équipement, par exemple `tele/prise/SENSOR`. Avec `maison/salon/#`, la fin du topic nomme la mesure. Les topics inconnus apparaissent dans **Appareils détectés** (`GET /devices/discovered`), gardés en mémoire jusqu’au redémarrage de l’API.
 - **Position** : latitude et longitude saisies dans l’équipement, ou envoyées par l’appareil (`latitude`/`longitude`, `lat`/`lon`…). Le GPS est prioritaire. `GET /devices/{id}/position` la renvoie à un utilisateur qui a un widget Carte pour cet équipement.
+
+### Statut d’un équipement
+
+L’API renvoie deux dates : `last_seen`, le dernier message reçu, même refusé, et `last_measure_at`, la dernière mesure valide. Si `last_seen` est plus récent, le dernier message ne contenait aucune mesure valide.
+
+Un équipement est **en ligne** si sa dernière mesure valide date de moins de deux fois `expected_interval`, la fréquence d’envoi attendue du profil (de 5 secondes à 30 jours, 60 secondes par défaut). Un seul message en retard ne le met donc pas hors ligne.
+
+### Importer des équipements
+
+`POST /devices/import?profile_id=1` (admin) reçoit un CSV et crée les équipements avec le même profil :
+
+```csv
+nom;identifiant
+Sonde serre;SN-001
+Sonde cave;SN-002
+```
+
+- L’identifiant (numéro de série, adresse MAC…) est unique, sans tenir compte des majuscules. Réimporter le même fichier ne crée aucun doublon.
+- Séparateurs acceptés : `;`, `,` ou tabulation. Limites : 1 000 équipements et 1 Mo.
+- La réponse donne les totaux (`created`, `duplicates`, `errors`) et, pour chaque ligne, son numéro, son statut, la raison et le jeton de l’équipement créé. Une ligne en erreur ne bloque pas les autres.
+
+```powershell
+Invoke-RestMethod "http://localhost:8000/devices/import?profile_id=1" -Method Post -InFile equipements.csv -ContentType "text/csv" -Headers @{ Authorization = "Bearer <JWT>" }
+```
 
 ### Appareils du réseau local
 

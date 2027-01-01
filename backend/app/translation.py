@@ -30,21 +30,21 @@ def convert(value, rule: dict) -> float:
     """Convertit une valeur selon sa regle. Leve ValueError si elle est invalide."""
     if rule.get("type", "number") == "boolean":
         if not isinstance(value, bool):
-            raise ValueError("booleen attendu")
+            raise ValueError("booléen attendu")
         return float(value)
 
     number = None if isinstance(value, bool) else to_number(value)
     if number is None:
         raise ValueError("nombre attendu")
     if rule.get("min") is not None and number < rule["min"]:
-        raise ValueError(f"inferieur au minimum {rule['min']}")
+        raise ValueError(f"inférieur au minimum {rule['min']:.10g}")
     if rule.get("max") is not None and number > rule["max"]:
-        raise ValueError(f"superieur au maximum {rule['max']}")
+        raise ValueError(f"supérieur au maximum {rule['max']:.10g}")
     return number
 
 
-def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]]:
-    """Retourne les mesures valides et la liste des rejets."""
+def sort_measures(payload: dict, mapping: dict) -> tuple[dict[str, float], list[tuple[str, str]]]:
+    """Retourne les mesures valides et les rejets : (cle, raison)."""
     flat = flatten(payload)
     measures, errors = {}, []
 
@@ -52,7 +52,7 @@ def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]
         for key, value in flat.items():
             number = to_number(value)
             if number is None or len(key) > 100:
-                errors.append(f"{key}: valeur non numerique")
+                errors.append((key, "nom trop long" if number is not None else "valeur non numérique"))
             else:
                 measures[key] = number
         return measures, errors
@@ -69,10 +69,16 @@ def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]
                 value = bool(value)
             measures[name] = convert(value, rule)
         except ValueError as error:
-            errors.append(f"{name}: {error}")
+            errors.append((name, str(error)))
 
-    errors.extend(f"{path}: cle inconnue" for path in flat if path not in used)
+    errors.extend((path, "clé inconnue") for path in flat if path not in used)
     return measures, errors
+
+
+def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]]:
+    """Comme sort_measures, avec des rejets en texte pour le journal."""
+    measures, errors = sort_measures(payload, mapping)
+    return measures, [f"{key}: {reason}" for key, reason in errors]
 
 
 def to_downlink(key: str, value: bool | float, mapping: dict) -> dict:
@@ -80,7 +86,7 @@ def to_downlink(key: str, value: bool | float, mapping: dict) -> dict:
     if not mapping:
         return {key: value}
     if key not in mapping:
-        raise ValueError(f"{key}: cle inconnue")
+        raise ValueError(f"{key}: clé inconnue")
     rule = mapping[key]
     try:
         convert(value, rule)

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.alarms import evaluate_rules
-from app.formats import decode
+from app.formats import PayloadError, decode
 from app.models import Command, Device, DeviceProfile
 from app.realtime import publish
 from app.schemas import TelemetryReading
@@ -45,13 +45,21 @@ def find_by_topic(db: Session, topic: str) -> tuple[Device, str] | None:
 def store(db: Session, device: Device, raw: bytes, subtopic: str = "") -> int:
     """Traduit et enregistre un message. Leve PayloadError s'il ne respecte pas le format du profil."""
     profile = db.get(DeviceProfile, device.profile_id)
-    payload = decode(raw, profile.data_format)
+    now = datetime.now(timezone.utc)
+    device.last_seen = now
+    try:
+        payload = decode(raw, profile.data_format)
+    except PayloadError:
+        db.commit()  # le message est illisible, mais l'equipement a bien parle
+        raise
     if subtopic:  # maison/salon/# : la fin du topic nomme la mesure
         payload = {subtopic.replace("/", "."): payload["value"] if set(payload) == {"value"} else payload}
     measures, errors = translate(payload, profile.mapping)
     for error in errors:
         logger.warning("Device %s, mesure rejetee : %s", device.id, error)
 
+    if measures:
+        device.last_measure_at = now
     repo = SqlTelemetryRepository(db)
     for key, value in measures.items():
         saved = repo.save(device.id, key, value)
@@ -59,6 +67,5 @@ def store(db: Session, device: Device, raw: bytes, subtopic: str = "") -> int:
 
     confirm_commands(db, device.id, measures)
     evaluate_rules(db, device, measures)
-    device.last_seen = datetime.now(timezone.utc)
     db.commit()
     return len(measures)

@@ -4,9 +4,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.formats import PayloadError, decode
 from app.models import Device, DeviceProfile
-from app.schemas import ProfileIn, ProfileOut
+from app.schemas import MessageTest, MessageTestResult, ProfileIn, ProfileOut, RejectedValue, TestedMeasure
 from app.security import require_admin
+from app.translation import flatten, sort_measures
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 admin_only = [Depends(require_admin)]
@@ -35,6 +37,29 @@ def create_profile(data: ProfileIn, db: Session = Depends(get_db)):
     return save(db, DeviceProfile(**data.model_dump()))
 
 
+@router.post("/test-message", response_model=MessageTestResult, dependencies=admin_only)
+def test_message(data: MessageTest):
+    """Lit un message comme a la reception, sans rien enregistrer."""
+    mapping = {key: rule.model_dump() for key, rule in data.mapping.items()}
+    try:
+        payload = decode(data.message.encode(), data.data_format)
+    except PayloadError as error:
+        return MessageTestResult(error=str(error))
+    measures, rejected = sort_measures(payload, mapping)
+    received = flatten(payload)
+    return MessageTestResult(
+        measures=[
+            TestedMeasure(
+                key=key, value=value,
+                unit=mapping.get(key, {}).get("unit", ""), type=mapping.get(key, {}).get("type", "number"),
+            )
+            for key, value in measures.items()
+        ],
+        rejected=[RejectedValue(key=key, reason=reason) for key, reason in rejected],
+        missing=[key for key, rule in mapping.items() if rule["path"] not in received],
+    )
+
+
 @router.get("", response_model=list[ProfileOut], dependencies=admin_only)
 def list_profiles(db: Session = Depends(get_db)):
     return db.scalars(select(DeviceProfile).order_by(DeviceProfile.id)).all()
@@ -51,7 +76,10 @@ def update_profile(
     profile: DeviceProfile = Depends(get_profile_or_404),
     db: Session = Depends(get_db),
 ):
-    for field, value in data.model_dump().items():
+    values = data.model_dump()
+    if "expected_interval" not in data.model_fields_set:
+        del values["expected_interval"]  # un client qui ignore ce champ ne le remet pas a 60
+    for field, value in values.items():
         setattr(profile, field, value)
     return save(db, profile)
 

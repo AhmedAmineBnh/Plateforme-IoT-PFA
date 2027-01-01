@@ -25,13 +25,18 @@ class SensorModelOut(BaseModel):
     mapping: dict[str, MappingRule]
 
 
+DataFormat = Literal["json", "xml", "csv", "auto"]
+Mapping = dict[Annotated[str, Field(min_length=1, max_length=100)], MappingRule]
+
+
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     device_type: Literal["sensor", "actuator"] = "sensor"
     protocol: Literal["mqtt", "http"] = "mqtt"
-    data_format: Literal["json", "xml", "csv", "auto"] = "json"
+    data_format: DataFormat = "json"
     data_keys: list[str] = []
-    mapping: dict[Annotated[str, Field(min_length=1, max_length=100)], MappingRule] = {}
+    mapping: Mapping = {}
+    expected_interval: int = Field(default=60, ge=5, le=2_592_000, description="Secondes attendues entre deux messages")
 
 
 class ProfileOut(ProfileIn):
@@ -41,12 +46,45 @@ class ProfileOut(ProfileIn):
     mapping: dict = {}
 
 
+class MessageTest(BaseModel):
+    """Message d'essai, lu avec la configuration en cours de saisie."""
+
+    data_format: DataFormat = "json"
+    mapping: Mapping = {}
+    message: str = Field(min_length=1, max_length=20_000)
+
+
+class TestedMeasure(BaseModel):
+    key: str
+    value: float
+    unit: str
+    type: Literal["number", "boolean"]
+
+
+class RejectedValue(BaseModel):
+    key: str
+    reason: str
+
+
+class MessageTestResult(BaseModel):
+    error: str | None = None  # message illisible dans ce format
+    measures: list[TestedMeasure] = []
+    rejected: list[RejectedValue] = []
+    missing: list[str] = []  # mesures du mapping absentes du message
+
+
 class DeviceIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     profile_id: int | None = None  # None : profil générique, tout est détecté
+    identifier: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
     topic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @field_validator("identifier")
+    @classmethod
+    def check_identifier(cls, identifier: str | None) -> str | None:
+        return identifier or None  # champ vide : pas d'identifiant
 
     @field_validator("topic")
     @classmethod
@@ -73,12 +111,31 @@ class DeviceOut(BaseModel):
     id: int
     name: str
     profile_id: int
+    identifier: str | None
     topic: str | None
     latitude: float | None
     longitude: float | None
     token: str
     status: Literal["online", "offline"]
-    last_seen: datetime | None
+    last_seen: datetime | None  # dernier message reçu, même refusé
+    last_measure_at: datetime | None  # dernière mesure valide
+
+
+class ImportedLine(BaseModel):
+    line: int
+    name: str
+    identifier: str
+    status: Literal["created", "duplicate", "error"]
+    detail: str | None = None
+    device_id: int | None = None
+    token: str | None = None
+
+
+class ImportResult(BaseModel):
+    created: int
+    duplicates: int
+    errors: int
+    lines: list[ImportedLine]
 
 
 class DiscoveredTopic(BaseModel):
@@ -256,7 +313,8 @@ class OverviewDevice(BaseModel):
     name: str
     profile_name: str
     status: Literal["online", "offline"]
-    last_seen: datetime | None
+    last_seen: datetime | None  # dernier message reçu, même refusé
+    last_measure_at: datetime | None  # dernière mesure valide
     measures: list[LatestMeasure]
     position: PositionOut | None
 
