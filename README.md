@@ -152,6 +152,33 @@ Le CSV contient une ligne d’en-têtes et une ligne de valeurs. Avec le sépara
 
 `GET /sensor-models` (admin) propose DHT22, DS18B20, BMP280, HC-SR04, PIR et MQ-2. Choisir un modèle préremplit les mesures, les unités et les limites du profil. Pour le MQ-2, la carte doit convertir la valeur brute en ppm.
 
+## Connecter n’importe quel appareil
+
+Dans **Équipements → Nouvel équipement**, le profil **Détection automatique** suffit pour commencer. Il est créé au premier besoin sous le nom « Appareil générique » (`data_format: auto`) et reconnaît :
+
+| Message reçu | Mesures enregistrées |
+| --- | --- |
+| JSON, XML ou CSV | une mesure par valeur, listes comprises (`data.0.temp`) |
+| `temp=23.4&hum=60` ou `temp:23.4;hum:60` | `temp`, `hum` |
+| `23.4` | `value` |
+| `"23.4"`, `ON`, `OFF`, `open`, `closed` | convertis en nombre, 1 ou 0 |
+
+Les textes sans valeur numérique sont ignorés. Un profil dédié reste utile pour fixer les unités, les limites et les règles d’alarme.
+
+- **Appareil programmable** (ESP32, Arduino, Raspberry Pi) : le bouton **Connecter** donne le topic MQTT, l’adresse HTTP, un exemple de message et un code Arduino, puis signale le premier message reçu.
+- **Appareil qui impose son topic** (Tasmota, Zigbee2MQTT, Shelly…) : indiquer ce topic dans l’équipement, par exemple `tele/prise/SENSOR`. Avec `maison/salon/#`, la fin du topic nomme la mesure. Les topics inconnus apparaissent dans **Appareils détectés** (`GET /devices/discovered`), gardés en mémoire jusqu’au redémarrage de l’API.
+- **Position** : latitude et longitude saisies dans l’équipement, ou envoyées par l’appareil (`latitude`/`longitude`, `lat`/`lon`…). Le GPS est prioritaire. `GET /devices/{id}/position` la renvoie à un utilisateur qui a un widget Carte pour cet équipement.
+
+### Appareils du réseau local
+
+Par défaut, les ports MQTT et API n’acceptent que ce PC. Pour un vrai appareil, ajoutez `LAN_BIND=0.0.0.0` au fichier `.env`, relancez `docker compose up -d`, puis utilisez l’adresse IP du PC (`ipconfig`). Le pare-feu Windows peut demander une autorisation.
+
+Mosquitto accepte les connexions anonymes : n’activez `LAN_BIND` que sur un réseau de confiance.
+
+### Limites
+
+Les appareils qui parlent Zigbee, LoRaWAN, Bluetooth, Modbus ou CoAP ont besoin d’une passerelle vers MQTT ou HTTP. Les commandes partent toujours en JSON sur `devices/{token}/commands`, même si l’appareil a son propre topic de mesures.
+
 ## Temps réel
 
 Les nouvelles mesures sont diffusées sur `ws://localhost:8000/ws/telemetry` (filtre facultatif `?device_id=1`). Ce WebSocket n’est pas encore protégé.
@@ -174,13 +201,27 @@ L’API réutilise `SqlTelemetryRepository` et la table `telemetry`. Les répons
 ```powershell
 python simulator/simulate.py --token <TOKEN>
 python simulator/simulate.py --token <TOKEN> --protocol http
+python simulator/simulate.py --token <TOKEN> --count 0 --interval 5
 python simulator/simulate.py --token <TOKEN> --actuator
 python simulator/simulate.py --token <TOKEN> --model bmp280 --format xml
 ```
 
+`--count 0` envoie des mesures en continu, jusqu’à `Ctrl+C` : c’est le mode à utiliser pour voir le tableau de bord en temps réel.
+
 `--model` : `dht22` (par défaut), `ds18b20`, `bmp280`, `hc-sr04`, `pir` ou `mq-2`. `--format` : `json` (par défaut), `xml` ou `csv`, comme dans le profil.
 
 Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simulateur nécessite `paho-mqtt`.
+
+### Équipements virtuels
+
+Sans matériel, quatre équipements virtuels publient en MQTT toutes les 5 secondes : un DHT22, un détecteur de gaz MQ-2, une lampe et un ventilateur. Les deux actionneurs appliquent les commandes et renvoient leur état. Les valeurs et les positions sont simulées.
+
+```powershell
+docker compose exec api python -m app.virtual_devices --install
+docker compose --profile virtuel up -d --build
+```
+
+La première commande, à lancer une seule fois après la création des comptes, ajoute les équipements, leurs règles et la page « Supervision du site ». Pour brancher un vrai appareil à la place, arrêtez `equipements-virtuels` et utilisez le jeton de l’équipement.
 
 ## Règles de seuil et alarmes
 
@@ -211,7 +252,7 @@ Les routes `/pages` exigent un JWT avec le rôle `admin`. Elles utilisent les ta
 | `GET /pages/{id}` | Renvoie le titre et les widgets de la page. |
 | `PUT /pages/{id}` | Remplace le titre et la configuration des widgets dans une même transaction. |
 
-`POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`switch`, `slider`, `value`, `gauge`, `line`, `bar`, `history` ou `alarms`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
+`POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`switch`, `slider`, `value`, `gauge`, `dial`, `level`, `battery`, `signal`, `line`, `bar`, `history`, `alarms` ou `map`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
 
 La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. L’attribution des pages et l’accès des utilisateurs relèvent de PIOT-20.
 

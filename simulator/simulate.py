@@ -1,5 +1,6 @@
 """Simulateur de capteur et d'actionneur."""
 import argparse
+import itertools
 import json
 import random
 import time
@@ -25,6 +26,15 @@ MODELS = {
     "mq-2": lambda: {"gas": random.randint(200, 1500)},
 }
 CONTENT_TYPES = {"json": "application/json", "xml": "application/xml", "csv": "text/csv"}
+
+
+def smooth(previous: dict, target: dict) -> dict:
+    """Avance doucement vers la nouvelle valeur, comme une vraie mesure."""
+    return {
+        key: value if isinstance(value, bool) or key not in previous
+        else round(previous[key] + (value - previous[key]) * 0.1, 1)
+        for key, value in target.items()
+    }
 
 
 def to_xml(payload: dict) -> str:
@@ -105,7 +115,7 @@ def main():
     parser.add_argument("--protocol", choices=["mqtt", "http"], default="mqtt")
     parser.add_argument("--model", choices=sorted(MODELS), default="dht22", help="capteur simule")
     parser.add_argument("--format", choices=sorted(CONTENT_TYPES), default="json", help="format du profil")
-    parser.add_argument("--count", type=int, default=5, help="nombre de mesures")
+    parser.add_argument("--count", type=int, default=5, help="nombre de mesures, 0 pour envoyer sans arret")
     parser.add_argument("--interval", type=float, default=2, help="secondes entre deux mesures")
     parser.add_argument("--host", default="localhost")
     parser.add_argument("--mqtt-port", type=int, default=1883)
@@ -116,18 +126,31 @@ def main():
         return run_actuator(args)
     send = send_mqtt if args.protocol == "mqtt" else send_http
 
-    for number in range(1, args.count + 1):
-        payload = encode(MODELS[args.model](), args.format)
+    continuous = args.count == 0
+    values = {}
+    for number in itertools.count(1):
+        target = MODELS[args.model]()
+        values = smooth(values, target) if continuous else target
+        payload = encode(values, args.format)
         try:
             send(args, payload)
         except urllib.error.HTTPError as error:
             raise SystemExit(f"Refuse par l'API : {error.code} (token ou format invalide ?)")
         except OSError as error:
-            raise SystemExit(f"Connexion impossible : {error}")
-        print(f"{args.protocol.upper()} {number}/{args.count} envoye : {payload.strip()}")
-        if number < args.count:
-            time.sleep(args.interval)
+            if not continuous:
+                raise SystemExit(f"Connexion impossible : {error}")
+            # En continu, un redemarrage du serveur ne doit pas arreter le capteur.
+            print(f"Connexion impossible, nouvel essai : {error}", flush=True)
+        else:
+            total = "" if continuous else f"/{args.count}"
+            print(f"{args.protocol.upper()} {number}{total} envoye : {payload.strip()}", flush=True)
+        if number == args.count:
+            break
+        time.sleep(args.interval)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("Simulateur arrete")
