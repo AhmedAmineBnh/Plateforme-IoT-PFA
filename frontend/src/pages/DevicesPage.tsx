@@ -4,6 +4,7 @@ import { deleteDevice, listDevices, saveDevice, type Device, type DeviceInput } 
 import { listProfiles, type Profile } from '../api/profiles';
 import { ActuatorCommandsPanel } from '../components/ActuatorCommandsPanel';
 import { DeviceConnect } from '../components/DeviceConnect';
+import { DeviceImport } from '../components/DeviceImport';
 import { DiscoveredDevices } from '../components/DiscoveredDevices';
 import { Icon } from '../components/Icon';
 import { dateTimeFormat } from '../dashboard/measurementFormat';
@@ -46,6 +47,7 @@ function DeviceCards({ devices, profiles, busy, deletingId, onConnect, onEdit, o
             <dl>
               <dt>Dernier message</dt>
               <dd>{device.last_seen ? dateTimeFormat.format(new Date(device.last_seen)) : 'Jamais'}</dd>
+              {device.identifier && <><dt>Identifiant</dt><dd>{device.identifier}</dd></>}
               <dt>Jeton</dt>
               <dd><code className="device-token">{device.token}</code></dd>
               {device.topic && <><dt>Topic MQTT</dt><dd><code className="device-token">{device.topic}</code></dd></>}
@@ -83,11 +85,12 @@ export function DevicesPage() {
   const [state, setState] = useState<DevicesState>({ status: 'loading' });
   const [loadRequest, setLoadRequest] = useState(0);
   const [editor, setEditor] = useState<{ device: Device | null; topic?: string } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [connectingId, setConnectingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [commandSending, setCommandSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const busy = editor !== null || deletingId !== null || commandSending;
+  const busy = editor !== null || importing || deletingId !== null || commandSending;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -180,6 +183,13 @@ export function DevicesPage() {
           <button type="button" className="devices-secondary" disabled={state.status !== 'ready' || busy} onClick={refresh}>
             Actualiser
           </button>
+          <button type="button" className="devices-secondary" disabled={state.status !== 'ready' || busy} onClick={() => {
+            setNotice(null);
+            setConnectingId(null);
+            setImporting(true);
+          }}>
+            Importer un CSV
+          </button>
           <button
             type="button"
             className="devices-primary"
@@ -199,7 +209,7 @@ export function DevicesPage() {
 
       <DiscoveredDevices disabled={state.status !== 'ready' || busy} onAdd={(topic) => openEditor(null, topic)} />
 
-      <div className={editor || connecting ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
+      <div className={editor || importing || connecting ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
         <section className="devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
           {state.status === 'loading' && <p role="status">Chargement des équipements…</p>}
           {state.status === 'error' && (
@@ -232,6 +242,13 @@ export function DevicesPage() {
             profiles={state.profiles}
             onSave={handleSave}
             onCancel={() => setEditor(null)}
+          />
+        )}
+        {importing && state.status === 'ready' && (
+          <DeviceImport
+            profiles={state.profiles}
+            onImported={() => setLoadRequest((request) => request + 1)}
+            onClose={() => setImporting(false)}
           />
         )}
         {connecting && state.status === 'ready' && (

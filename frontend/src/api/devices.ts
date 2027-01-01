@@ -14,6 +14,7 @@ export type DeviceBinding = { device_id: number | null; data_key: string | null 
 export type Device = DeviceInput & {
   id: number;
   profile_id: number;
+  identifier: string | null;
   token: string;
   status: 'online' | 'offline';
   last_seen: string | null;
@@ -54,6 +55,28 @@ export async function saveDevice(input: DeviceInput, id?: number): Promise<Devic
     method: isNew ? 'POST' : 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
+  });
+  return response.json();
+}
+
+export type ImportResult = {
+  created: number;
+  duplicates: number;
+  errors: number;
+  lines: {
+    line: number;
+    name: string;
+    identifier: string;
+    status: 'created' | 'duplicate' | 'error';
+    detail: string | null;
+  }[];
+};
+
+export async function importDevices(profileId: number, file: File): Promise<ImportResult> {
+  const response = await apiRequest(`/devices/import?profile_id=${profileId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/csv' },
+    body: file,
   });
   return response.json();
 }

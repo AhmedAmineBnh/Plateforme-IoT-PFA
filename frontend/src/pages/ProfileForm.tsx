@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { listSensorModels, type DataFormat, type Profile, type ProfileInput, type SensorModel } from '../api/profiles';
 import { MappingEditor } from '../profiles/MappingEditor';
+import { MessageTester } from '../profiles/MessageTester';
 import { emptyRow, mappingFromRows, rowsFromMapping, type RowIssue } from '../profiles/mappingRows';
 
 type FormError = { message: string; field?: 'name'; row?: RowIssue };
@@ -192,6 +193,8 @@ export function ProfileForm({ profile, onSave, onCancel }: {
               <span className="field-hint">Toutes les valeurs numériques reçues sont enregistrées telles quelles.</span>
             </label>
           )}
+
+          <MessageTester rows={translated ? rows : []} format={dataFormat} />
         </fieldset>
 
         {error && <p className="profiles-error" id={errorId} role="alert">{error.message}</p>}

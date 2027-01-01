@@ -150,6 +150,8 @@ Le CSV contient une ligne d’en-têtes et une ligne de valeurs. Avec le sépara
 
 ### Tester un message
 
+Dans l’interface : formulaire d’un profil, section « Tester un message ».
+
 `POST /profiles/test-message` (admin) lit un message avec la configuration en cours de saisie, sans rien enregistrer :
 
 ```json
@@ -186,6 +188,8 @@ L’API renvoie deux dates : `last_seen`, le dernier message reçu, même refus�
 Un équipement est **en ligne** si sa dernière mesure valide date de moins de deux fois `expected_interval`, la fréquence d’envoi attendue du profil (de 5 secondes à 30 jours, 60 secondes par défaut). Un seul message en retard ne le met donc pas hors ligne.
 
 ### Importer des équipements
+
+Dans l’interface : page Équipements, bouton « Importer un CSV ».
 
 `POST /devices/import?profile_id=1` (admin) reçoit un CSV et crée les équipements avec le même profil :
 

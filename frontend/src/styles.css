@@ -1543,6 +1543,81 @@ a:focus-visible,
   font-size: 0.85rem;
 }
 
+.message-tester {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.message-tester textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #7d8eac;
+  border-radius: 0.75rem;
+  color: inherit;
+  background: var(--surface);
+  font: 0.9rem/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+.device-field input[type='file'] {
+  padding: 0.6rem 0.75rem;
+}
+
+.result-panel {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.device-form + .result-panel {
+  margin-top: 1.25rem;
+}
+
+.result-panel p {
+  margin: 0;
+}
+
+.result-scroll {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.result-table :is(th, td) {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+  text-align: left;
+  vertical-align: top;
+}
+
+.result-table th {
+  color: var(--muted);
+}
+
+.result-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.result-created {
+  color: var(--ok);
+}
+
+.result-duplicate {
+  color: #8a5300;
+}
+
+.result-error {
+  color: var(--danger);
+}
+
 .profiles-table-scroll:focus-visible,
 .profiles-primary:focus-visible,
 .profiles-secondary:focus-visible,
