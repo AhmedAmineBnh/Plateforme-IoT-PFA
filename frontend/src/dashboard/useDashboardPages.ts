@@ -21,7 +21,6 @@ export function useDashboardPages() {
   const [editor, setEditor] = useState({ id: null as number | null, draft: emptyDraft, saved: emptyDraft });
   const [pageList, setPageList] = useState<PageList>({ status: 'loading', pages: [] });
   const [listRequest, setListRequest] = useState(0);
-  const [selectedPageId, setSelectedPageId] = useState<number | null>(null);
   const [operation, setOperation] = useState<Operation | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const nextWidgetId = useRef(1);
@@ -69,10 +68,13 @@ export function useDashboardPages() {
     setListRequest((current) => current + 1);
   }
 
+  function confirmDiscard() {
+    return !dirty || window.confirm(discardMessage);
+  }
+
   function startNew() {
-    if (activeRequest.current || (dirty && !window.confirm(discardMessage))) return;
+    if (activeRequest.current || !confirmDiscard()) return;
     setEditor({ id: null, draft: emptyDraft, saved: emptyDraft });
-    setSelectedPageId(null);
     setNotice(null);
   }
 
@@ -85,7 +87,6 @@ export function useDashboardPages() {
       })),
     };
     setEditor({ id, draft, saved: draft });
-    setSelectedPageId(id);
     setPageList((current) => ({
       ...current,
       pages: [...current.pages.filter((page) => page.id !== id), { id, title }].sort((first, second) => first.id - second.id),
@@ -114,10 +115,10 @@ export function useDashboardPages() {
     }
   }
 
-  async function openSelected() {
-    if (activeRequest.current || selectedPageId === null || (dirty && !window.confirm(discardMessage))) return;
+  async function openPage(id: number) {
+    if (activeRequest.current || !confirmDiscard()) return;
     await run('opening', async (signal) => {
-      const page = await loadPage(selectedPageId, signal);
+      const page = await loadPage(id, signal);
       if (!signal.aborted) {
         keepPage(page);
         setNotice({ kind: 'success', message: 'Tableau de bord ouvert.' });
@@ -137,7 +138,7 @@ export function useDashboardPages() {
   }
 
   return {
-    draft: editor.draft, pageId: editor.id, pageList, selectedPageId, setSelectedPageId, operation, dirty, notice,
-    updateDraft, updateWidgets, addWidget, retryPages, startNew, openSelected, saveDraft,
+    draft: editor.draft, pageId: editor.id, pageList, operation, dirty, notice,
+    updateDraft, updateWidgets, addWidget, retryPages, startNew, openPage, confirmDiscard, saveDraft,
   };
 }

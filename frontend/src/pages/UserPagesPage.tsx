@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { GridLayout, noCompactor, useContainerWidth } from 'react-grid-layout';
 import { ApiError } from '../api/client';
 import { listAssignedPages, loadAssignedPage, type PageSummary, type PageWidget, type SavedPage } from '../api/pages';
@@ -149,9 +149,13 @@ function DashboardViewer({ page }: { page: SavedPage }) {
 }
 
 function ViewerHeader({ title }: { title: string }) {
+  const state: unknown = useLocation().state;
+  const isPreview = typeof state === 'object' && state !== null && 'preview' in state;
   return (
     <header className="page-heading user-dashboard-heading">
-      <Link className="return-link" to="/app">Retour aux pages</Link>
+      {isPreview
+        ? <Link className="return-link" to="/admin/tableaux-de-bord">Retour aux tableaux de bord</Link>
+        : <Link className="return-link" to="/app">Retour aux pages</Link>}
       <h1>{title}</h1>
     </header>
   );

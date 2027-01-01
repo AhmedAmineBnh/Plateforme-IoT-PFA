@@ -22,16 +22,19 @@ function saveError(error: unknown) {
   return 'Impossible d’enregistrer les attributions. Votre sélection est conservée.';
 }
 
-export function PageAssignmentsPanel({ pageId, disabled, onSavingChange }: {
+export function PageAssignmentsPanel({ pageId, title, disabled, onSavingChange, onClose }: {
   pageId: number;
+  title: string;
   disabled: boolean;
   onSavingChange: (saving: boolean) => void;
+  onClose: () => void;
 }) {
   const headingId = useId();
   const [assignments, setAssignments] = useState<Assignments>({ status: 'loading' });
   const [request, setRequest] = useState(0);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const activeSave = useRef<AbortController | null>(null);
   const dirty = assignments.status === 'ready' && (
     assignments.saved.size !== assignments.selected.size ||
@@ -53,6 +56,10 @@ export function PageAssignmentsPanel({ pageId, disabled, onSavingChange }: {
     return () => controller.abort();
   }, [pageId, request]);
 
+  useEffect(() => {
+    // Accolades nécessaires : scrollIntoView peut renvoyer une promesse, que React prendrait pour un nettoyage.
+    panel.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   useEffect(() => () => activeSave.current?.abort(), [pageId]);
 
   function toggleUser(id: number, checked: boolean) {
@@ -93,8 +100,11 @@ export function PageAssignmentsPanel({ pageId, disabled, onSavingChange }: {
   }
 
   return (
-    <section className="status-panel page-assignments" aria-labelledby={headingId}>
-      <h2 id={headingId}>Attribution aux utilisateurs</h2>
+    <section ref={panel} className="status-panel page-assignments" aria-labelledby={headingId}>
+      <div className="dashboard-list-heading">
+        <h2 id={headingId}>Partager « {title} »</h2>
+        <button type="button" className="devices-secondary" disabled={saving} onClick={onClose}>Fermer</button>
+      </div>
       {assignments.status === 'loading' && <p role="status">Chargement des attributions…</p>}
       {assignments.status === 'error' && (
         <div className="devices-actions">

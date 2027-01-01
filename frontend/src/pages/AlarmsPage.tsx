@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { AlarmStatus } from '../components/AlarmStatus';
 import { listAlarms, type Alarm } from '../api/alarms';
 
@@ -7,7 +8,8 @@ const REFRESH_MS = 5000;
 export function AlarmsPage() {
   const [alarms, setAlarms] = useState<Alarm[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [activeOnly, setActiveOnly] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const activeOnly = params.has('actives');
   const active = alarms?.filter(({ resolved_at }) => resolved_at === null) ?? [];
   const visible = activeOnly ? active : alarms ?? [];
 
@@ -41,7 +43,8 @@ export function AlarmsPage() {
           <p>Les 100 dernières alarmes, actualisées toutes les 5 secondes.</p>
         </div>
         <label className="check-field">
-          <input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} />
+          <input type="checkbox" checked={activeOnly} 
+            onChange={(event) => setParams(event.target.checked ? { actives: '1' } : {}, { replace: true })} />
           Alarmes actives seulement ({active.length})
         </label>
       </header>
@@ -68,7 +71,9 @@ export function AlarmsPage() {
                 {visible.map((alarm) => (
                   <tr key={alarm.id}>
                     <td><AlarmStatus alarm={alarm} /></td>
-                    <th scope="row">{alarm.device_name}</th>
+                    <th scope="row">
+                      <Link className="return-link" to={`/admin/equipements?equipement=${alarm.device_id}`}>{alarm.device_name}</Link>
+                    </th>
                     <td>{alarm.data_key} {alarm.operator} {alarm.threshold}</td>
                     <td>{alarm.value}</td>
                     <td>{new Date(alarm.created_at).toLocaleString('fr-FR')}</td>

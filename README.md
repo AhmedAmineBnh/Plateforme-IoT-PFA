@@ -187,6 +187,8 @@ L’API renvoie deux dates : `last_seen`, le dernier message reçu, même refus�
 
 Un équipement est **en ligne** si sa dernière mesure valide date de moins de deux fois `expected_interval`, la fréquence d’envoi attendue, réglable dans le formulaire du profil (de 5 secondes à 30 jours, 60 secondes par défaut). Un seul message en retard ne le met donc pas hors ligne.
 
+Dans l’interface, la page Équipements se filtre par texte, statut et profil. Les filtres sont dans l’adresse (`/admin/equipements?statut=offline`) : les compteurs et les alarmes de la vue d’ensemble ouvrent la liste déjà filtrée.
+
 ### Importer des équipements
 
 Dans l’interface : page Équipements, bouton « Importer un CSV ».
@@ -292,7 +294,7 @@ Les routes `/pages` exigent un JWT avec le rôle `admin`. Elles utilisent les ta
 
 `POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`switch`, `slider`, `value`, `gauge`, `dial`, `level`, `battery`, `signal`, `line`, `bar`, `history`, `alarms` ou `map`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
 
-La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. L’attribution des pages et l’accès des utilisateurs relèvent de PIOT-20.
+La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. Chaque tableau enregistré a trois actions : **Modifier**, **Partager** (choisir les utilisateurs autorisés) et **Aperçu** (la page telle que l’utilisateur la voit).
 
 ## Attribution des pages et contrôle d'accès
 
