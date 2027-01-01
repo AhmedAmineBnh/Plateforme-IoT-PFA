@@ -134,7 +134,23 @@ Le `mapping` d’un profil indique où lire chaque mesure dans le message.
 {"temperature": {"path": "data.temp_c", "type": "number", "unit": "C", "min": -40, "max": 85}}
 ```
 
-Les types acceptés sont `number` et `boolean`. Les mesures invalides sont rejetées et journalisées. Sans mapping, les valeurs numériques sont gardées telles quelles.
+Dans l’interface, le mapping se saisit dans un formulaire : une ligne par mesure, avec un exemple du message attendu. Les types acceptés sont `number` et `boolean` (`true`, `false`, `1` ou `0`). Les mesures invalides sont rejetées et journalisées. Sans mapping, les valeurs numériques sont gardées telles quelles.
+
+### Formats des messages
+
+Le champ `data_format` du profil choisit le format reçu, en MQTT comme en HTTP.
+
+| Format | Exemple | Chemin d’une mesure |
+| --- | --- | --- |
+| `json` | `{"air": {"temp": 23.4}}` | `air.temp` |
+| `xml` | `<data><air><temp>23.4</temp></air></data>` | `air.temp` (sans la racine ; les attributs sont ignorés) |
+| `csv` | `temp,humidity` puis `23.4,60` à la ligne suivante | titre de la colonne |
+
+Le CSV contient une ligne d’en-têtes et une ligne de valeurs. Avec le séparateur `;`, la virgule est décimale. En HTTP, un message illisible renvoie `422`. Les commandes envoyées aux actionneurs restent en JSON.
+
+### Modèles de capteurs
+
+`GET /sensor-models` (admin) propose DHT22, DS18B20, BMP280, HC-SR04, PIR et MQ-2. Choisir un modèle préremplit les mesures, les unités et les limites du profil. Pour le MQ-2, la carte doit convertir la valeur brute en ppm.
 
 ## Temps réel
 
@@ -159,7 +175,10 @@ L’API réutilise `SqlTelemetryRepository` et la table `telemetry`. Les répons
 python simulator/simulate.py --token <TOKEN>
 python simulator/simulate.py --token <TOKEN> --protocol http
 python simulator/simulate.py --token <TOKEN> --actuator
+python simulator/simulate.py --token <TOKEN> --model bmp280 --format xml
 ```
+
+`--model` : `dht22` (par défaut), `ds18b20`, `bmp280`, `hc-sr04`, `pir` ou `mq-2`. `--format` : `json` (par défaut), `xml` ou `csv`, comme dans le profil.
 
 Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simulateur nécessite `paho-mqtt`.
 
@@ -167,9 +186,19 @@ Ajoutez `--mqtt-port 1884` si `MQTT_PORT=1884` est défini dans `.env`. Le simul
 
 - `POST /rules` (admin) : `{"profile_id": 1, "data_key": "temperature", "operator": ">", "threshold": 30}`
 - Opérateurs acceptés : `>`, `<`, `=`.
-- Chaque mesure qui respecte la condition d’une règle crée une alarme.
-- `GET /alarms` (admin) liste les 100 dernières alarmes, affichées dans la page **Alarmes**.
+- La page **Règles d’alarme** permet de créer, modifier, activer et supprimer les règles. `PUT /rules/{id}` modifie une règle.
+- Une seule alarme est active par règle et par équipement. Elle passe à l’état résolu quand la mesure redevient normale, quand la règle est modifiée ou désactivée, ou quand l’équipement change de profil.
+- `GET /alarms` (admin) liste les 100 dernières alarmes, affichées dans la page **Alarmes**. `?active_only=true` garde les alarmes actives.
+- `GET /devices/{id}/alarms` liste les 20 dernières alarmes d’un équipement. Un utilisateur y accède s’il a un widget Alarmes pour cet équipement.
 - `DELETE /rules/{id}` supprime une règle et ses alarmes.
+
+## Vue d’ensemble
+
+`GET /overview` (admin) renvoie les équipements avec leur statut et leurs dernières mesures, les alarmes actives et le nombre de mesures reçues en 24 heures.
+
+## Évolution de la base
+
+Au démarrage, l’API crée les tables puis ajoute les colonnes manquantes listées dans `backend/app/migrations.py`, sans effacer les données. Les alarmes créées avant l’ajout de `resolved_at` sont reprises comme résolues.
 
 ## API des tableaux de bord (PIOT-40)
 
@@ -182,7 +211,7 @@ Les routes `/pages` exigent un JWT avec le rôle `admin`. Elles utilisent les ta
 | `GET /pages/{id}` | Renvoie le titre et les widgets de la page. |
 | `PUT /pages/{id}` | Remplace le titre et la configuration des widgets dans une même transaction. |
 
-`POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`line`, `value` ou `switch`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
+`POST` et `PUT` reçoivent `{title, widgets}`. Chaque widget contient `type` (`switch`, `slider`, `value`, `gauge`, `line`, `bar`, `history` ou `alarms`), `device_id`, `data_key` et `layout`. Les champs `device_id` et `data_key` acceptent `null`. `layout` contient une position et une taille `{x, y, w, h}` pour `wide`, `medium` et `narrow`.
 
 La liste et l’éditeur sont accessibles depuis **Administration → Tableaux de bord**. L’attribution des pages et l’accès des utilisateurs relèvent de PIOT-20.
 
@@ -196,9 +225,9 @@ Routes réservées à l'admin :
 
 Routes de l'utilisateur connecté :
 
-- `GET /me/pages` : ses pages.
+- `GET /me/pages` : ses pages ; toutes les pages pour un admin.
 - `GET /me/pages/{id}` : une de ses pages avec ses widgets ; `404` sinon.
 
-Un utilisateur ne peut commander un actionneur que s'il a un widget Commande sur une de ses pages. Il ne lit l'historique (`GET /devices/{id}/telemetry`) que pour les mesures affichées sur ses pages.
+Un utilisateur ne peut commander un actionneur que s'il a un widget Commande ou Curseur sur une de ses pages, et seulement pour la clé de ce widget. Il ne lit l'historique (`GET /devices/{id}/telemetry`) que pour les mesures affichées sur ses pages.
 
 Limite actuelle : le WebSocket `/ws/telemetry` ne vérifie pas encore le jeton.
