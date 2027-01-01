@@ -12,7 +12,7 @@ def test_two_formats_give_the_same_measure():
 def test_wrong_type_and_unknown_key_are_rejected():
     measures, errors = translate({"data": {"temp_c": "chaud"}, "bruit": 3}, MAPPING)
     assert measures == {}
-    assert errors == ["temperature: nombre attendu", "bruit: cle inconnue"]
+    assert errors == ["temperature: nombre attendu", "bruit: clé inconnue"]
 
 
 def test_boolean_and_limits():
@@ -22,7 +22,7 @@ def test_boolean_and_limits():
     }
     measures, errors = translate({"door": True, "h": 250}, mapping)
     assert measures == {"porte": 1.0}
-    assert errors == ["humidite: superieur au maximum 100"]
+    assert errors == ["humidite: supérieur au maximum 100"]
 
 
 def test_profile_mapping_is_applied_on_http(client, admin_client):

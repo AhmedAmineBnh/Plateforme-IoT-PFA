@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, String, Table, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
 
-ONLINE_DELAY = timedelta(seconds=60)
+DEFAULT_INTERVAL = 60  # secondes entre deux messages, si le profil ne precise rien
+MISSED_MESSAGES = 2  # un seul message en retard ne met pas l'equipement hors ligne
 
 
 def created_at_column():
@@ -41,6 +42,8 @@ class DeviceProfile(Base):
     data_format: Mapped[str] = mapped_column(String(10), default="json", server_default="json")
     data_keys: Mapped[list] = mapped_column(JSON, default=list)
     mapping: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Frequence d'envoi attendue, en secondes.
+    expected_interval: Mapped[int] = mapped_column(default=DEFAULT_INTERVAL, server_default=str(DEFAULT_INTERVAL))
     created_at: Mapped[datetime] = created_at_column()
 
 
@@ -51,19 +54,28 @@ class Device(Base):
     name: Mapped[str] = mapped_column(String(100))
     token: Mapped[str] = mapped_column(String(64), unique=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("device_profiles.id"))
-    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Numero de serie ou adresse MAC : evite les doublons a l'import.
+    identifier: Mapped[str | None] = mapped_column(String(100), unique=True)
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # dernier message, meme refuse
+    last_measure_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # derniere mesure valide
     # Topic MQTT propre a l'appareil ; vide, il publie sur devices/{token}/telemetry.
     topic: Mapped[str | None] = mapped_column(String(200), unique=True)
     latitude: Mapped[float | None]
     longitude: Mapped[float | None]
     created_at: Mapped[datetime] = created_at_column()
+    profile: Mapped[DeviceProfile] = relationship(lazy="joined", innerjoin=True)
 
     @property
     def status(self) -> str:
-        if self.last_seen is None:
+        """En ligne si une mesure valide est arrivee dans le delai du profil."""
+        measured = self.last_measure_at
+        if measured is None:
             return "offline"
-        seen = self.last_seen if self.last_seen.tzinfo else self.last_seen.replace(tzinfo=timezone.utc)
-        return "online" if datetime.now(timezone.utc) - seen < ONLINE_DELAY else "offline"
+        if measured.tzinfo is None:
+            measured = measured.replace(tzinfo=timezone.utc)
+        delay = timedelta(seconds=self.profile.expected_interval * MISSED_MESSAGES)
+        return "online" if datetime.now(timezone.utc) - measured < delay else "offline"
+
 
 class Telemetry(Base):
     __tablename__ = "telemetry"

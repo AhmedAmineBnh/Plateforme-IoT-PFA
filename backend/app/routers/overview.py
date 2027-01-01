@@ -38,7 +38,8 @@ def read_overview(db: Session = Depends(get_db)):
         devices=[
             OverviewDevice(
                 id=device.id, name=device.name, profile_name=profile.name, status=device.status,
-                last_seen=device.last_seen, measures=measures.get(device.id, []),
+                last_seen=device.last_seen, last_measure_at=device.last_measure_at,
+                measures=measures.get(device.id, []),
                 position=find_position(device, measures.get(device.id, [])),
             )
             for device, profile in rows
