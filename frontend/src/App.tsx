@@ -7,46 +7,42 @@ import { Icon, type IconName } from './components/Icon';
 import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
+import { OverviewPage } from './pages/OverviewPage';
 import { ProfilesPage } from './pages/ProfilesPage';
 import { RulesPage } from './pages/RulesPage';
 import { UserDashboardPage, UserPagesPage } from './pages/UserPagesPage';
 
-type AdminSection = { path: string; icon: IconName; title: string; description: string; page: ReactNode };
+type AdminSection = { path: string; icon: IconName; title: string; page: ReactNode };
 
 const adminSections: AdminSection[] = [
   {
     path: 'profils',
     icon: 'profile',
     title: 'Profils',
-    description: 'Définir les types d’équipements et leurs données.',
     page: <ProfilesPage />,
   },
   {
     path: 'equipements',
     icon: 'device',
     title: 'Équipements',
-    description: 'Rattacher les capteurs et les actionneurs à un profil.',
     page: <DevicesPage />,
   },
   {
     path: 'regles',
     icon: 'rule',
     title: 'Règles d’alarme',
-    description: 'Choisir les seuils qui déclenchent une alarme.',
     page: <RulesPage />,
   },
   {
     path: 'alarmes',
     icon: 'alarm',
     title: 'Alarmes',
-    description: 'Suivre les dépassements de seuil.',
     page: <AlarmsPage />,
   },
   {
     path: 'tableaux-de-bord',
     icon: 'dashboard',
     title: 'Tableaux de bord',
-    description: 'Préparer les pages et les widgets de visualisation.',
     page: <DashboardEditorPage />,
   },
 ];
@@ -111,29 +107,6 @@ function AppLayout({ isAdmin, onSignOut }: { isAdmin: boolean; onSignOut: () => 
   );
 }
 
-function AdminOverview() {
-  return (
-    <>
-      <header className="page-heading">
-        <h1>Administration</h1>
-        <p>Configurez vos équipements et les pages de visualisation.</p>
-      </header>
-      <ul className="module-grid" aria-label="Modules d’administration">
-        {adminSections.map(({ path, icon, title, description }) => (
-          <li key={path}>
-            <Link className="module-card" to={path}>
-              <span className="card-icon"><Icon name={icon} /></span>
-              <h2>{title}</h2>
-              <p>{description}</p>
-              <span className="module-arrow" aria-hidden="true">→</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 function NotFound() {
   return (
     <>
@@ -186,7 +159,7 @@ export function App() {
             <Route path=":pageId" element={<UserDashboardPage />} />
           </Route>
           <Route path="admin" element={<RequireSession session={activeSession} adminOnly />}>
-            <Route index element={<AdminOverview />} />
+            <Route index element={<OverviewPage />} />
             {adminSections.map(({ path, page }) => (
               <Route key={path} path={path} element={page} />
             ))}

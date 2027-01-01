@@ -193,3 +193,27 @@ class ViewerWidget(WidgetData):
 
 class ViewerPage(PageSummary):
     widgets: list[ViewerWidget]
+
+
+class LatestMeasure(BaseModel):
+    key: str
+    value: float
+    unit: str
+    type: Literal["number", "boolean"]
+    ts: datetime
+
+
+class OverviewDevice(BaseModel):
+    id: int
+    name: str
+    profile_name: str
+    status: Literal["online", "offline"]
+    last_seen: datetime | None
+    measures: list[LatestMeasure]
+
+
+class OverviewOut(BaseModel):
+    devices: list[OverviewDevice]
+    active_alarm_count: int
+    active_alarms: list[AlarmOut]
+    measures_last_24h: int

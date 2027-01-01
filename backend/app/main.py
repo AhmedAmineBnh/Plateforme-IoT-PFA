@@ -8,7 +8,8 @@ from app.database import Base, engine
 from app.migrations import add_missing_columns
 from app.mqtt_adapter import start_mqtt
 from app.routers import (
-    assignments, auth, commands, devices, ingest, me, pages, profiles, rules, sensor_models, stream, telemetry,
+    assignments, auth, commands, devices, ingest, me, overview, pages, profiles, rules, sensor_models, stream,
+    telemetry,
 )
 
 
@@ -43,6 +44,7 @@ app.include_router(commands.router)
 app.include_router(ingest.router)
 app.include_router(telemetry.router)
 app.include_router(rules.router)
+app.include_router(overview.router)
 app.include_router(stream.router)
 
 
