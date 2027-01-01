@@ -5,7 +5,26 @@ import { MappingEditor } from '../profiles/MappingEditor';
 import { MessageTester } from '../profiles/MessageTester';
 import { emptyRow, mappingFromRows, rowsFromMapping, type RowIssue } from '../profiles/mappingRows';
 
-type FormError = { message: string; field?: 'name'; row?: RowIssue };
+type FormError = { message: string; field?: 'name' | 'interval'; row?: RowIssue };
+
+const minInterval = 5;
+const maxInterval = 2_592_000; // 30 jours
+
+function readInterval(text: string): number | null {
+  const seconds = Number(text);
+  return text.trim() && Number.isInteger(seconds) && seconds >= minInterval && seconds <= maxInterval ? seconds : null;
+}
+
+function formatDuration(seconds: number): string {
+  const units: [number, string][] = [[86_400, 'j'], [3600, 'h'], [60, 'min'], [1, 's']];
+  const parts: string[] = [];
+  for (const [size, label] of units) {
+    const count = Math.floor(seconds / size);
+    if (count > 0) parts.push(`${count} ${label}`);
+    seconds %= size;
+  }
+  return parts.join(' ');
+}
 
 function saveError(reason: unknown): FormError {
   if (reason instanceof ApiError) {
@@ -30,10 +49,13 @@ export function ProfileForm({ profile, onSave, onCancel }: {
 }) {
   const formId = useId();
   const nameInput = useRef<HTMLInputElement>(null);
+  const intervalInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(profile?.name ?? '');
   const [deviceType, setDeviceType] = useState<ProfileInput['device_type']>(profile?.device_type ?? 'sensor');
   const [protocol, setProtocol] = useState<ProfileInput['protocol']>(profile?.protocol ?? 'mqtt');
   const [dataFormat, setDataFormat] = useState<DataFormat>(profile?.data_format ?? 'json');
+  const [intervalText, setIntervalText] = useState(String(profile?.expected_interval ?? 60));
+  const interval = readInterval(intervalText);
   // Un ancien profil sans mapping garde les valeurs brutes : on ne change pas ce choix à sa place.
   const [translated, setTranslated] = useState(!profile || Object.keys(profile.mapping).length > 0);
   const [rows, setRows] = useState(() => {
@@ -79,6 +101,12 @@ export function ProfileForm({ profile, onSave, onCancel }: {
       return;
     }
 
+    if (interval === null) {
+      setError({ field: 'interval', message: 'La fréquence d’envoi doit être un nombre entier de secondes, entre 5 et 2 592 000 (30 jours).' });
+      intervalInput.current?.focus();
+      return;
+    }
+
     const result = translated ? mappingFromRows(rows) : { mapping: {} };
     if ('issue' in result) {
       setError({ message: result.issue.message, row: result.issue });
@@ -101,6 +129,7 @@ export function ProfileForm({ profile, onSave, onCancel }: {
         device_type: deviceType,
         protocol,
         data_format: dataFormat,
+        expected_interval: interval,
         data_keys: dataKeys,
         mapping,
       });
@@ -170,6 +199,23 @@ export function ProfileForm({ profile, onSave, onCancel }: {
               </select>
             </label>
           </div>
+
+          <label className="profile-field">
+            Fréquence d’envoi attendue (en secondes)
+            <input ref={intervalInput} name="expected_interval" type="number" min={minInterval} max={maxInterval} step={1}
+              value={intervalText}
+              onChange={(event) => {
+                setIntervalText(event.target.value);
+                if (error?.field === 'interval') setError(null);
+              }}
+              aria-invalid={error?.field === 'interval' || undefined}
+              aria-describedby={error?.field === 'interval' ? errorId : undefined} />
+            <span className="field-hint">
+              {interval === null
+                ? 'Entre 5 secondes et 30 jours.'
+                : `L’équipement passe hors ligne après ${formatDuration(interval * 2)} sans mesure valide.`}
+            </span>
+          </label>
 
           <label className="check-field">
             <input type="checkbox" checked={translated} onChange={(event) => {
