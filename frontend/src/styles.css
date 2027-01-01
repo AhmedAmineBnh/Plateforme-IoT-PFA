@@ -511,12 +511,13 @@ a:focus-visible,
   gap: 1.25rem;
 }
 
+/* La carte du formulaire charge après : le tableau ne doit pas retenir le défilement. */
 .devices-layout-editing {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  overflow-anchor: none;
 }
 
 .profiles-layout-editing > .profile-form-panel,
-.devices-layout-editing > .device-form-panel {
+.devices-layout-editing > :is(.device-form-panel, .connect-panel) {
   order: -1;
 }
 
@@ -1622,6 +1623,94 @@ a:focus-visible,
 .profiles-primary:focus-visible,
 .profiles-secondary:focus-visible,
 .profiles-danger:focus-visible,
+.device-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.85rem;
+}
+
+.device-filter-summary,
+.dashboard-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.device-filter-summary {
+  min-height: 2.75rem;
+  margin-block: 0.85rem;
+}
+
+.equipment-table small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.device-warning,
+.equipment-table .device-warning {
+  color: #8a5300;
+  font-weight: 600;
+}
+
+p.device-warning {
+  margin: 0;
+}
+
+.device-card h3 a {
+  text-decoration: none;
+}
+
+.device-card h3 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.dashboard-persistence h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dashboard-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-list .devices-actions {
+  margin-left: auto;
+}
+
+.dashboard-list [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+a.devices-secondary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+a.devices-secondary:hover {
+  background: var(--surface-soft);
+}
+
 .devices-table-scroll:focus-visible,
 .devices-primary:focus-visible,
 .devices-secondary:focus-visible,
@@ -1877,6 +1966,8 @@ a:focus-visible,
 
 .alarm-list .alarm-item {
   display: grid;
+  flex: 1;
+  text-decoration: none;
   gap: 0.15rem;
   padding: 0.8rem;
   border-radius: 0.8rem;
@@ -1990,5 +2081,37 @@ a:focus-visible,
 
   .overview-hero {
     padding: 1.25rem;
+  }
+}
+
+/* Petit écran : chaque équipement devient un bloc, sans défilement horizontal. */
+@media (max-width: 52rem) {
+  .equipment-table,
+  .equipment-table :is(tbody, tr, th, td) {
+    display: block;
+    min-width: 0;
+  }
+
+  .equipment-table thead {
+    display: none;
+  }
+
+  .equipment-table tbody tr {
+    padding-block: 0.85rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .equipment-table tbody :is(th, td) {
+    padding: 0.3rem 0;
+    border: 0;
+  }
+
+  .equipment-table td[data-label]::before {
+    content: attr(data-label) ' : ';
+    color: var(--muted);
+  }
+
+  .dashboard-list .devices-actions {
+    margin-left: 0;
   }
 }

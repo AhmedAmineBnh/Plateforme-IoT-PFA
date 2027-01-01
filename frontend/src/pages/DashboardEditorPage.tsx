@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { GridLayout, getFirstCollision, noCompactor, useContainerWidth, type Layout } from 'react-grid-layout';
 import { MAX_GRID_ROWS } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
@@ -80,13 +81,16 @@ function DashboardWidgetCard({ widget, catalog, disabled, onRetry, onConfigure, 
 
 export function DashboardEditorPage() {
   const {
-    draft, pageId, pageList, selectedPageId, setSelectedPageId, operation, dirty, notice,
-    updateDraft, updateWidgets, addWidget, retryPages, startNew, openSelected, saveDraft,
+    draft, pageId, pageList, operation, dirty, notice,
+    updateDraft, updateWidgets, addWidget, retryPages, startNew, openPage, confirmDiscard, saveDraft,
   } = useDashboardPages();
   const { widgets } = draft;
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [interactionSize, setInteractionSize] = useState<GridSize | null>(null);
+  const editor = useRef<HTMLElement>(null);
+  const [sharedPageId, setSharedPageId] = useState<number | null>(null);
+  const sharedPage = pageList.pages.find(({ id }) => id === sharedPageId);
   const [assignmentsSaving, setAssignmentsSaving] = useState(false);
   const [catalog, setCatalog] = useState<DeviceCatalog>({ status: 'loading' });
   const [catalogRequest, setCatalogRequest] = useState(0);
@@ -190,26 +194,12 @@ export function DashboardEditorPage() {
         }} />
       )}
 
-      <section className="status-panel dashboard-persistence" aria-label="Enregistrement des tableaux de bord">
-        <div className="dashboard-page-actions">
-          <label className="device-field dashboard-page-field">
-            Tableaux de bord enregistrés
-            <select value={selectedPageId ?? ''} disabled={busy || pageList.pages.length === 0} onChange={(event) => {
-              const id = event.currentTarget.value;
-              setSelectedPageId(id ? Number(id) : null);
-            }}>
-              <option value="">Choisir un tableau de bord</option>
-              {pageList.pages.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-            </select>
-          </label>
-          <button type="button" className="devices-secondary" disabled={pageActionsLocked || selectedPageId === null}
-            onClick={() => void openSelected()}>
-            {operation === 'opening' ? 'Ouverture…' : 'Ouvrir'}
-          </button>
+      <section className="status-panel dashboard-persistence" aria-labelledby="saved-dashboards">
+        <div className="dashboard-list-heading">
+          <h2 id="saved-dashboards">Tableaux de bord enregistrés</h2>
           <button type="button" className="devices-secondary" disabled={pageActionsLocked || (pageId === null && !dirty)}
             onClick={startNew}>Nouveau</button>
         </div>
-
         {pageList.status === 'loading' && <p role="status">Chargement des tableaux de bord…</p>}
         {pageList.status === 'error' && (
           <div className="devices-actions">
@@ -217,7 +207,38 @@ export function DashboardEditorPage() {
             <button type="button" className="devices-secondary" disabled={busy} onClick={retryPages}>Réessayer</button>
           </div>
         )}
+        {pageList.status === 'ready' && pageList.pages.length === 0 && <p>Aucun tableau de bord enregistré.</p>}
+        {pageList.pages.length > 0 && (
+          <ul className="dashboard-list">
+            {pageList.pages.map(({ id, title }) => (
+              <li key={id}>
+                <strong>{title}</strong>
+                {id === pageId && <span className="device-status device-status-online">Ouvert</span>}
+                <div className="devices-actions">
+                  <button type="button" className="devices-primary" aria-label={`Modifier ${title}`}
+                    disabled={pageActionsLocked || id === pageId}
+                    onClick={() => void openPage(id).then(() => editor.current?.scrollIntoView({ block: 'start' }))}>Modifier</button>
+                  <button type="button" className="devices-secondary" aria-label={`Partager ${title}`}
+                    aria-pressed={id === sharedPageId} disabled={pageActionsLocked}
+                    onClick={() => setSharedPageId(id === sharedPageId ? null : id)}>Partager</button>
+                  <Link className="devices-secondary" aria-label={`Aperçu de ${title}`} to={`/app/${id}`} state={{ preview: true }}
+                    onClick={(event) => {
+                      if (pageActionsLocked || !confirmDiscard()) event.preventDefault();
+                    }}>Aperçu</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
+      {sharedPage && (
+        <PageAssignmentsPanel key={sharedPage.id} pageId={sharedPage.id} title={sharedPage.title} disabled={busy}
+          onSavingChange={setAssignmentsSaving} onClose={() => setSharedPageId(null)} />
+      )}
+
+      <section ref={editor} className="status-panel dashboard-persistence" aria-labelledby="dashboard-editor">
+        <h2 id="dashboard-editor">{pageId === null ? 'Nouveau tableau de bord' : 'Modifier le tableau de bord'}</h2>
         <form className="dashboard-page-actions" onSubmit={(event) => {
           event.preventDefault();
           if (canSave) void saveDraft();
@@ -238,10 +259,6 @@ export function DashboardEditorPage() {
           role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.message}</p>}
         {dirty && !busy && <p>Modifications non enregistrées.</p>}
       </section>
-
-      {pageId !== null && (
-        <PageAssignmentsPanel key={pageId} pageId={pageId} disabled={busy} onSavingChange={setAssignmentsSaving} />
-      )}
 
       {selectedWidget && selectedItem && (
         <WidgetGeometryForm

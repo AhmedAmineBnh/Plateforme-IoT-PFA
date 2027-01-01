@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { deleteDevice, listDevices, saveDevice, type Device, type DeviceInput } from '../api/devices';
 import { listProfiles, type Profile } from '../api/profiles';
 import { ActuatorCommandsPanel } from '../components/ActuatorCommandsPanel';
 import { DeviceConnect } from '../components/DeviceConnect';
 import { DeviceImport } from '../components/DeviceImport';
+import { DevicesTable } from '../components/DevicesTable';
 import { DiscoveredDevices } from '../components/DiscoveredDevices';
-import { Icon } from '../components/Icon';
-import { dateTimeFormat } from '../dashboard/measurementFormat';
 import { DeviceForm } from './DeviceForm';
 
 type DevicesState =
@@ -15,71 +14,9 @@ type DevicesState =
   | { status: 'error'; message: string }
   | { status: 'ready'; devices: Device[]; profiles: Profile[] };
 
+const refreshMs = 5_000;
+
 type Notice = { type: 'success' | 'error'; message: string };
-
-function DeviceCards({ devices, profiles, busy, deletingId, onConnect, onEdit, onDelete }: {
-  devices: Device[];
-  profiles: Profile[];
-  busy: boolean;
-  deletingId: number | null;
-  onConnect: (device: Device) => void;
-  onEdit: (device: Device) => void;
-  onDelete: (device: Device) => void;
-}) {
-  const profileNames = new Map(profiles.map(({ id, name }) => [id, name]));
-
-  return (
-    <ul className="device-grid" aria-label="Liste des équipements">
-      {devices.map((device) => {
-        const online = device.status === 'online';
-        return (
-          <li key={device.id} className="device-card">
-            <header>
-              <span className="card-icon"><Icon name="device" /></span>
-              <div>
-                <h2>{device.name}</h2>
-                <p>{profileNames.get(device.profile_id) ?? `Profil n° ${device.profile_id}`}</p>
-              </div>
-              <span className={online ? 'device-status device-status-online' : 'device-status'}>
-                {online ? 'En ligne' : 'Hors ligne'}
-              </span>
-            </header>
-            <dl>
-              <dt>Dernier message</dt>
-              <dd>{device.last_seen ? dateTimeFormat.format(new Date(device.last_seen)) : 'Jamais'}</dd>
-              {device.identifier && <><dt>Identifiant</dt><dd>{device.identifier}</dd></>}
-              <dt>Jeton</dt>
-              <dd><code className="device-token">{device.token}</code></dd>
-              {device.topic && <><dt>Topic MQTT</dt><dd><code className="device-token">{device.topic}</code></dd></>}
-            </dl>
-            <div className="devices-actions">
-              <button type="button" className="devices-primary" aria-label={`Connecter ${device.name}`} disabled={busy}
-                onClick={() => onConnect(device)}>Connecter</button>
-              <button
-                type="button"
-                className="devices-secondary"
-                aria-label={`Modifier ${device.name}`}
-                disabled={busy}
-                onClick={() => onEdit(device)}
-              >
-                Modifier
-              </button>
-              <button
-                type="button"
-                className="devices-danger"
-                aria-label={`Supprimer ${device.name}`}
-                disabled={busy}
-                onClick={() => onDelete(device)}
-              >
-                {deletingId === device.id ? 'Suppression…' : 'Supprimer'}
-              </button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export function DevicesPage() {
   const [state, setState] = useState<DevicesState>({ status: 'loading' });
@@ -91,6 +28,9 @@ export function DevicesPage() {
   const [commandSending, setCommandSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const busy = editor !== null || importing || deletingId !== null || commandSending;
+  const layout = useRef<HTMLDivElement>(null);
+  const panelOpen = editor !== null || importing || connectingId !== null;
+  const autoRefresh = state.status === 'ready' && !busy && !panelOpen;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,11 +44,22 @@ export function DevicesPage() {
         const message = error instanceof ApiError && error.status === 403
           ? 'Vous n’avez pas accès aux équipements ou aux profils.'
           : 'Impossible de charger les équipements et leurs profils.';
-        setState({ status: 'error', message });
+        // Une actualisation automatique manquée garde la liste affichée.
+        setState((current) => current.status === 'ready' ? current : { status: 'error', message });
       });
 
     return () => controller.abort();
   }, [loadRequest]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const timer = window.setInterval(() => setLoadRequest((request) => request + 1), refreshMs);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh]);
+
+  useEffect(() => {
+    if (panelOpen) layout.current?.scrollIntoView({ block: 'start' });
+  }, [panelOpen, connectingId]);
 
   function refresh() {
     setNotice(null);
@@ -209,7 +160,7 @@ export function DevicesPage() {
 
       <DiscoveredDevices disabled={state.status !== 'ready' || busy} onAdd={(topic) => openEditor(null, topic)} />
 
-      <div className={editor || importing || connecting ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
+      <div ref={layout} className={panelOpen ? 'devices-layout devices-layout-editing' : 'devices-layout'}>
         <section className="devices-list" aria-label="Équipements enregistrés" aria-busy={state.status === 'loading'}>
           {state.status === 'loading' && <p role="status">Chargement des équipements…</p>}
           {state.status === 'error' && (
@@ -219,7 +170,7 @@ export function DevicesPage() {
             </>
           )}
           {state.status === 'ready' && (state.devices.length === 0 ? <p>Aucun équipement pour le moment.</p> : (
-            <DeviceCards
+            <DevicesTable
               devices={state.devices}
               profiles={state.profiles}
               busy={busy}

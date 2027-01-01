@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { readOverview, type LatestMeasure, type Overview, type OverviewDevice } from '../api/overview';
 import { Icon, type IconName } from '../components/Icon';
+import { hasNoValidMeasure } from '../components/deviceMessages';
 import { NetworkIllustration } from '../components/NetworkIllustration';
 import { measureInfo } from '../dashboard/measureInfo';
 import { dateTimeFormat, formatMeasurement } from '../dashboard/measurementFormat';
@@ -9,6 +10,10 @@ import { dateTimeFormat, formatMeasurement } from '../dashboard/measurementForma
 const DeviceMap = lazy(() => import('../dashboard/DeviceMap'));
 const refreshMs = 5_000;
 const shownMeasures = 6;
+
+function devicePath(id: number) {
+  return `/admin/equipements?equipement=${id}`;
+}
 
 function StatTile({ icon, label, value, detail, to, tone }: {
   icon: IconName; label: string; value: string; detail: string; to: string; tone: string;
@@ -50,7 +55,7 @@ function DeviceOverview({ device }: { device: OverviewDevice }) {
       <header>
         <span className="card-icon"><Icon name="device" /></span>
         <div>
-          <h3>{device.name}</h3>
+          <h3><Link to={devicePath(device.id)}>{device.name}</Link></h3>
           <p>{device.profile_name}</p>
         </div>
         <span className={online ? 'device-status device-status-online' : 'device-status'}>
@@ -64,6 +69,7 @@ function DeviceOverview({ device }: { device: OverviewDevice }) {
           ))}
         </dl>
       ) : <p className="field-hint">Aucune mesure reçue.</p>}
+      {hasNoValidMeasure(device) && <p className="device-warning">Message reçu, aucune mesure valide</p>}
       <p className="field-hint">
         {hiddenCount > 0 && `${hiddenCount} ${hiddenCount > 1 ? 'autres mesures' : 'autre mesure'}. `}
         {device.last_seen ? `Dernier message : ${dateTimeFormat.format(new Date(device.last_seen))}` : 'Jamais connecté'}
@@ -114,9 +120,11 @@ function OverviewContent({ overview }: { overview: Overview }) {
 
       <ul className="stat-grid" aria-label="Indicateurs">
         <StatTile icon="device" label="Équipements en ligne" value={`${online} / ${devices.length}`}
-          detail={offline === 0 ? 'Aucun hors ligne' : `${offline} hors ligne`} to="/admin/equipements" tone="tone-green" />
+          detail="Voir la liste" to="/admin/equipements?statut=online" tone="tone-green" />
+        <StatTile icon="signal" label="Équipements hors ligne" value={String(offline)}
+          detail={offline > 0 ? 'À vérifier' : 'Aucun'} to="/admin/equipements?statut=offline" tone="tone-amber" />
         <StatTile icon="alarm" label="Alarmes actives" value={String(alarmCount)}
-          detail={alarmCount > 0 ? 'À vérifier' : 'Tout est normal'} to="/admin/alarmes" tone={alarmCount > 0 ? 'tone-red' : 'tone-amber'} />
+          detail={alarmCount > 0 ? 'À vérifier' : 'Tout est normal'} to="/admin/alarmes?actives=1" tone={alarmCount > 0 ? 'tone-red' : 'tone-blue'} />
         <StatTile icon="dashboard" label="Mesures reçues" value={overview.measures_last_24h.toLocaleString('fr-FR')}
           detail="Dernières 24 heures" to="/admin/tableaux-de-bord" tone="tone-violet" />
       </ul>
@@ -131,10 +139,12 @@ function OverviewContent({ overview }: { overview: Overview }) {
             ) : (
               <ul className="alarm-list">
                 {alarms.map((alarm) => (
-                  <li key={alarm.id} className="alarm-item">
-                    <strong>{alarm.device_name}</strong>
-                    <span>{alarm.data_key} {alarm.operator} {alarm.threshold} (valeur : {alarm.value})</span>
-                    <time dateTime={alarm.created_at}>Depuis le {dateTimeFormat.format(new Date(alarm.created_at))}</time>
+                  <li key={alarm.id}>
+                    <Link className="alarm-item" to={devicePath(alarm.device_id)}>
+                      <strong>{alarm.device_name}</strong>
+                      <span>{alarm.data_key} {alarm.operator} {alarm.threshold} (valeur : {alarm.value})</span>
+                      <time dateTime={alarm.created_at}>Depuis le {dateTimeFormat.format(new Date(alarm.created_at))}</time>
+                    </Link>
                   </li>
                 ))}
               </ul>

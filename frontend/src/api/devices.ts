@@ -18,6 +18,7 @@ export type Device = DeviceInput & {
   token: string;
   status: 'online' | 'offline';
   last_seen: string | null;
+  last_measure_at: string | null;
 };
 
 export async function listDevices(signal: AbortSignal): Promise<Device[]> {

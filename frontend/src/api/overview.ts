@@ -10,6 +10,7 @@ export type OverviewDevice = {
   profile_name: string;
   status: 'online' | 'offline';
   last_seen: string | null;
+  last_measure_at: string | null;
   measures: LatestMeasure[];
   position: Position | null;
 };
