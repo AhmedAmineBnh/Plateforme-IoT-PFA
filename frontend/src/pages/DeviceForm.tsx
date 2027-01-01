@@ -1,9 +1,17 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { Device, DeviceInput } from '../api/devices';
 import type { Profile } from '../api/profiles';
 
-type FormError = { message: string; field?: 'name' | 'profile' };
+const DeviceMap = lazy(() => import('../dashboard/DeviceMap'));
+const automatic = 'auto';
+
+type FormError = { message: string; field?: 'name' | 'profile' | 'topic' | 'position' };
+
+/** null si le champ est vide, NaN si le texte n'est pas un nombre. */
+function readCoordinate(text: string): number | null {
+  return text.trim() === '' ? null : Number(text.trim().replace(',', '.'));
+}
 
 async function saveError(reason: unknown, editing: boolean): Promise<FormError> {
   if (reason instanceof ApiError) {
@@ -21,16 +29,17 @@ async function saveError(reason: unknown, editing: boolean): Promise<FormError> 
         return { message: 'L’équipement ou le profil sélectionné n’existe plus. Annulez, puis actualisez la liste.' };
       }
       case 409:
-        return { message: 'L’enregistrement a rencontré un conflit. Annulez, puis actualisez la liste.' };
+        return { field: 'topic', message: 'Ce topic est déjà utilisé par un autre équipement.' };
       case 422:
-        return { message: 'Les données de l’équipement ont été refusées. Vérifiez les champs saisis.' };
+        return { message: 'Données refusées. Vérifiez le topic (un seul # à la fin, pas devices/…) et la position.' };
     }
   }
   return { message: 'Impossible d’enregistrer l’équipement. Réessayez dans un instant.' };
 }
 
-export function DeviceForm({ device, profiles, onSave, onCancel }: {
+export function DeviceForm({ device, suggestedTopic, profiles, onSave, onCancel }: {
   device: Device | null;
+  suggestedTopic?: string;
   profiles: Profile[];
   onSave: (input: DeviceInput) => Promise<void>;
   onCancel: () => void;
@@ -39,12 +48,21 @@ export function DeviceForm({ device, profiles, onSave, onCancel }: {
   const nameInput = useRef<HTMLInputElement>(null);
   const profileSelect = useRef<HTMLSelectElement>(null);
   const [name, setName] = useState(device?.name ?? '');
-  const [profileValue, setProfileValue] = useState(device ? String(device.profile_id) : '');
+  const [profileValue, setProfileValue] = useState(device ? String(device.profile_id) : automatic);
+  const [topic, setTopic] = useState(device?.topic ?? suggestedTopic ?? '');
+  const [latitude, setLatitude] = useState(device?.latitude?.toString() ?? '');
+  const [longitude, setLongitude] = useState(device?.longitude?.toString() ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const selectedProfile = profiles.find(({ id }) => String(id) === profileValue);
-  const noProfiles = profiles.length === 0;
-  const missingProfile = profileValue !== '' && !selectedProfile;
+  const isAutomatic = profileValue === automatic;
+  const missingProfile = !isAutomatic && !selectedProfile;
+  const lat = readCoordinate(latitude);
+  const lng = readCoordinate(longitude);
+  const validPosition = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const points = useMemo(() => validPosition
+    ? [{ id: 0, name: 'Position choisie', latitude: lat, longitude: lng, online: true }]
+    : [], [validPosition, lat, lng]);
   const errorId = `${formId}-error`;
   const profileHintId = `${formId}-profile-hint`;
 
@@ -59,16 +77,23 @@ export function DeviceForm({ device, profiles, onSave, onCancel }: {
       return;
     }
 
-    if (!selectedProfile) {
+    if (missingProfile) {
       setError({ field: 'profile', message: 'Sélectionnez un profil disponible.' });
       profileSelect.current?.focus();
+      return;
+    }
+
+    if (!validPosition && (lat !== null || lng !== null)) {
+      setError({ field: 'position', message: 'Indiquez une latitude entre -90 et 90 et une longitude entre -180 et 180.' });
       return;
     }
 
     setError(null);
     setPending(true);
     try {
-      await onSave({ name: deviceName, profile_id: selectedProfile.id });
+      await onSave({
+        name: deviceName, profile_id: selectedProfile?.id ?? null, topic: topic.trim() || null, latitude: lat, longitude: lng,
+      });
     } catch (reason) {
       setError(await saveError(reason, device !== null));
     } finally {
@@ -104,32 +129,63 @@ export function DeviceForm({ device, profiles, onSave, onCancel }: {
             <select
               ref={profileSelect}
               name="profile_id"
-              value={selectedProfile ? profileValue : ''}
+              value={missingProfile ? '' : profileValue}
               onChange={(event) => {
                 setProfileValue(event.target.value);
                 if (error?.field === 'profile') setError(null);
               }}
               aria-invalid={error?.field === 'profile' || missingProfile || undefined}
-              aria-describedby={error?.field === 'profile' ? errorId : (noProfiles || missingProfile ? profileHintId : undefined)}
-              disabled={noProfiles}
+              aria-describedby={error?.field === 'profile' ? errorId : profileHintId}
               required
             >
-              <option value="" disabled>{noProfiles ? 'Aucun profil disponible' : 'Sélectionnez un profil'}</option>
+              <option value="" disabled>Sélectionnez un profil</option>
+              <option value={automatic}>Détection automatique</option>
               {profiles.map(({ id, name: profileName }) => <option key={id} value={id}>{profileName}</option>)}
             </select>
           </label>
-          {(noProfiles || missingProfile) && (
-            <p id={profileHintId} className="devices-profile-guidance">
-              {noProfiles
-                ? 'Créez un profil avant d’enregistrer un équipement.'
-                : 'Le profil associé n’est plus disponible. Choisissez un autre profil.'}
-            </p>
-          )}
+          <p id={profileHintId} className={missingProfile ? 'devices-profile-guidance' : 'field-hint'}>
+            {missingProfile
+              ? 'Le profil associé n’est plus disponible. Choisissez un autre profil.'
+              : isAutomatic
+                ? 'Pour tout appareil : le format et les mesures sont reconnus à la réception.'
+                : 'Le profil fixe les mesures, les unités, les limites et les règles d’alarme.'}
+          </p>
+
+          <label className="device-field">
+            Topic MQTT de l’appareil (facultatif)
+            <input name="topic" value={topic} placeholder="maison/salon/#" maxLength={200}
+              aria-invalid={error?.field === 'topic' || undefined}
+              onChange={(event) => {
+                setTopic(event.target.value);
+                if (error?.field === 'topic') setError(null);
+              }} />
+            <span className="field-hint">À remplir si l’appareil impose son topic. Un # final accepte toutes ses valeurs.</span>
+          </label>
+
+          <div className="device-position">
+            <label className="device-field">
+              Latitude (facultatif)
+              <input value={latitude} inputMode="decimal" placeholder="33.5731" onChange={(event) => setLatitude(event.target.value)}
+                aria-invalid={error?.field === 'position' || undefined} />
+            </label>
+            <label className="device-field">
+              Longitude (facultatif)
+              <input value={longitude} inputMode="decimal" placeholder="-7.5898" onChange={(event) => setLongitude(event.target.value)}
+                aria-invalid={error?.field === 'position' || undefined} />
+            </label>
+          </div>
+          <Suspense fallback={<p role="status">Chargement de la carte…</p>}>
+            <DeviceMap points={points} label="Cliquez pour choisir la position" onPick={(nextLatitude, nextLongitude) => {
+              setLatitude(String(nextLatitude));
+              setLongitude(String(nextLongitude));
+            }} />
+          </Suspense>
+          <p className="field-hint">Cliquez sur la carte pour placer l’équipement.</p>
         </fieldset>
 
         {error && <p className="devices-error" id={errorId} role="alert">{error.message}</p>}
         <div className="devices-actions">
-          <button className="devices-primary" type="submit" disabled={pending || noProfiles}>
+          <button className="devices-primary" type="submit" disabled={pending}>
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
           <button className="devices-secondary" type="button" onClick={onCancel} disabled={pending}>

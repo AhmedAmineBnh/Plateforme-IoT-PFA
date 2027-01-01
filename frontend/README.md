@@ -56,7 +56,7 @@ Le formulaire gère le type, le protocole, le format (JSON, XML ou CSV) et les m
 
 ## Équipements (PIOT-58)
 
-Rattacher chaque équipement à un profil existant. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
+Rattacher chaque équipement à un profil, ou garder **Détection automatique**. La page affiche le jeton généré par `/devices` et l’état de connexion renvoyé par l’API. Utiliser **Actualiser** pour demander l’état le plus récent.
 
 ## Commande d’un actionneur (PIOT-36)
 
@@ -72,9 +72,9 @@ Le WebSocket utilise l’hôte et le préfixe de `VITE_API_BASE_URL`. Les bouton
 
 ## Grille du tableau de bord (PIOT-39)
 
-Dans **Tableaux de bord**, choisir un type puis cliquer sur **Ajouter un widget**. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
+Dans **Tableaux de bord**, cliquer sur **Ajouter un widget** puis choisir un modèle. Déplacer une carte par son en-tête et la redimensionner par sa poignée dans le coin inférieur droit. **Position et taille** permet de régler les mêmes paramètres avec des champs numériques. **Supprimer** retire le widget.
 
-Les types disponibles sont Commande, Curseur, Valeur, Jauge, Courbe, Barres, Historique et Alarmes. La jauge et le curseur utilisent les limites du profil, ou 0 à 100 par défaut. Le curseur commande les clés numériques d’un actionneur.
+La bibliothèque propose Valeur, Courbe, Barres, Historique, Jauge, Cadran, Réservoir, Batterie, Signal, Carte, Alarmes, Commande et Curseur. La carte utilise Leaflet et les fonds OpenStreetMap : elle demande une connexion Internet. La jauge et le curseur utilisent les limites du profil, ou 0 à 100 par défaut. Le curseur commande les clés numériques d’un actionneur.
 
 Le widget **Commande** utilise les actionneurs existants et affiche leur état renvoyé. Chaque tableau de bord possède une disposition pour les écrans larges, moyens et étroits.
 

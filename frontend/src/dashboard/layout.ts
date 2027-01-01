@@ -3,14 +3,19 @@ import { MAX_GRID_ROWS } from 'react-grid-layout/core';
 import type { DeviceBinding } from '../api/devices';
 
 export const widgetTypes = {
-  switch: { label: 'Commande', height: 7 },
-  slider: { label: 'Curseur', height: 9 },
-  value: { label: 'Valeur', height: 6 },
-  gauge: { label: 'Jauge', height: 9 },
-  line: { label: 'Courbe', height: 8 },
-  bar: { label: 'Barres', height: 8 },
-  history: { label: 'Historique', height: 9 },
-  alarms: { label: 'Alarmes', height: 8 },
+  switch: { label: 'Commande', height: 7, description: 'Allumer ou éteindre' },
+  slider: { label: 'Curseur', height: 9, description: 'Régler une valeur' },
+  value: { label: 'Valeur', height: 6, description: 'Dernière mesure' },
+  gauge: { label: 'Jauge', height: 9, description: 'Mesure sur un arc' },
+  dial: { label: 'Cadran', height: 9, description: 'Aiguille analogique' },
+  level: { label: 'Réservoir', height: 9, description: 'Niveau de remplissage' },
+  battery: { label: 'Batterie', height: 8, description: 'Charge restante' },
+  signal: { label: 'Signal', height: 8, description: 'Qualité de réception' },
+  line: { label: 'Courbe', height: 8, description: 'Évolution dans le temps' },
+  bar: { label: 'Barres', height: 8, description: 'Mesures récentes' },
+  history: { label: 'Historique', height: 9, description: 'Tableau des mesures' },
+  alarms: { label: 'Alarmes', height: 8, description: 'Alarmes d’un équipement' },
+  map: { label: 'Carte', height: 10, description: 'Position d’un équipement' },
 };
 
 export const gridColumns = { wide: 12, medium: 6, narrow: 1 };

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listDeviceAlarms, type Alarm } from '../api/alarms';
-import type { DeviceBinding } from '../api/devices';
 import { AlarmStatus } from '../components/AlarmStatus';
 import { dateTimeFormat } from './measurementFormat';
-import type { MeasurementSource } from './measurementSources';
 
 const refreshMs = 5_000;
 type AlarmState = { deviceId: number; alarms: Alarm[] | null; failed: boolean };
@@ -47,31 +45,6 @@ export function AlarmList({ deviceId }: { deviceId: number }) {
           ))}
         </ul>
       )}
-    </>
-  );
-}
-
-export function AlarmWidget({ sources, selection, disabled, onSelectionChange }: {
-  sources: MeasurementSource[];
-  selection: DeviceBinding;
-  disabled: boolean;
-  onSelectionChange: (selection: DeviceBinding) => void;
-}) {
-  const source = sources.find(({ id }) => id === selection.device_id);
-  if (sources.length === 0) return <p>Aucun équipement disponible.</p>;
-  return (
-    <>
-      <label className="device-field">
-        Équipement
-        <select value={source?.id ?? ''} disabled={disabled} onChange={(event) => {
-          const id = Number(event.target.value);
-          onSelectionChange({ device_id: id || null, data_key: null });
-        }}>
-          <option value="">Choisir un équipement</option>
-          {sources.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
-      </label>
-      {source && <AlarmList deviceId={source.id} />}
     </>
   );
 }

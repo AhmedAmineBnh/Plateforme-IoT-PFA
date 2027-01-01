@@ -4,6 +4,7 @@ import { signIn, type Session } from './api/auth';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from './api/token';
 import { AlarmsPage } from './pages/AlarmsPage';
 import { Icon, type IconName } from './components/Icon';
+import { LoginScene, NightCity } from './components/LoginScene';
 import { DashboardEditorPage } from './pages/DashboardEditorPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { LoginPage } from './pages/LoginPage';
@@ -50,7 +51,7 @@ const adminSections: AdminSection[] = [
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <span className="brand-mark" aria-hidden="true" />
+      <span className="brand-mark"><Icon name="hub" /></span>
       Plateforme IoT
     </Link>
   );
@@ -59,8 +60,12 @@ function Brand() {
 function PublicLayout() {
   return (
     <div className="public-shell">
-      <main className="public-page" id="contenu">
+      <NightCity />
+      <aside className="public-hero">
         <Brand />
+        <LoginScene />
+      </aside>
+      <main className="public-page" id="contenu">
         <Outlet />
       </main>
     </div>

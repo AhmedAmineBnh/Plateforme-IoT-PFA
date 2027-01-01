@@ -5,12 +5,15 @@ import { useLiveMeasurements, type TelemetryTransport } from '../hooks/useLiveMe
 import type { MeasurementSource } from './measurementSources';
 import { dateTimeFormat, formatMeasurement } from './measurementFormat';
 import { Gauge } from './Gauge';
+import { Instrument, type InstrumentKind } from './Instruments';
 import { MeasurementSourceFields } from './MeasurementSourceFields';
 
 const MeasurementChart = lazy(() => import('./MeasurementChart'));
 
-export type MeasurementKind = 'value' | 'gauge' | 'line' | 'bar' | 'history';
-const readingLimits: Record<MeasurementKind, number> = { value: 1, gauge: 1, line: 60, bar: 24, history: 50 };
+export type MeasurementKind = 'value' | 'gauge' | 'line' | 'bar' | 'history' | InstrumentKind;
+const readingLimits: Record<MeasurementKind, number> = {
+  value: 1, gauge: 1, dial: 1, level: 1, battery: 1, signal: 1, line: 60, bar: 24, history: 50,
+};
 const statusMessages: Record<TelemetryConnection, string> = {
   connecting: 'Connexion au flux de télémétrie…',
   connected: 'En attente d’une mesure…',
@@ -58,9 +61,11 @@ export function MeasurementPreview({ kind, deviceId, dataKey, unit = '', min, ma
 
   return (
     <div className="measurement-preview">
-      {last && kind === 'gauge' && (
+      {last && (kind === 'gauge' || kind === 'dial' || kind === 'level' || kind === 'battery' || kind === 'signal') && (
         <>
-          <Gauge value={last.value} unit={unit} min={min} max={max} />
+          {kind === 'gauge'
+            ? <Gauge value={last.value} unit={unit} min={min} max={max} />
+            : <Instrument kind={kind} value={last.value} unit={unit} min={min} max={max} />}
           <time className="gauge-time" dateTime={last.ts}>{dateTimeFormat.format(last.timestamp)}</time>
         </>
       )}

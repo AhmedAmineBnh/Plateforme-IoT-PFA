@@ -4,6 +4,7 @@ import { emptyRow, exampleMessage, type MappingRow, type RowField, type RowIssue
 
 const pathHints: Record<DataFormat, string> = {
   json: 'Clé JSON, par exemple « temperature », ou « data.temp » si la valeur est imbriquée.',
+  auto: 'Clé JSON, par exemple « temperature », ou « data.temp » si la valeur est imbriquée.',
   xml: 'Nom de la balise sans la racine, par exemple « temperature » ou « air.temp ».',
   csv: 'Titre de la colonne dans la ligne d’en-têtes.',
 };

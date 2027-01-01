@@ -1,5 +1,6 @@
 import type { Alarm } from './alarms';
 import { apiRequest } from './client';
+import type { Position } from './devices';
 
 export type LatestMeasure = { key: string; value: number; unit: string; type: 'number' | 'boolean'; ts: string };
 
@@ -10,6 +11,7 @@ export type OverviewDevice = {
   status: 'online' | 'offline';
   last_seen: string | null;
   measures: LatestMeasure[];
+  position: Position | null;
 };
 
 export type Overview = {

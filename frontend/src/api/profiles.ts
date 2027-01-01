@@ -1,6 +1,6 @@
 import { apiRequest } from './client';
 
-export type DataFormat = 'json' | 'xml' | 'csv';
+export type DataFormat = 'json' | 'xml' | 'csv' | 'auto';
 
 export type MappingRule = {
   path: string;

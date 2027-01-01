@@ -165,6 +165,7 @@ export function ProfileForm({ profile, onSave, onCancel }: {
                 <option value="json">JSON</option>
                 <option value="xml">XML</option>
                 <option value="csv">CSV</option>
+                <option value="auto">Détection automatique</option>
               </select>
             </label>
           </div>

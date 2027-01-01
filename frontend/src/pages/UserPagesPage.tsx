@@ -6,8 +6,10 @@ import { listAssignedPages, loadAssignedPage, type PageSummary, type PageWidget,
 import { Icon } from '../components/Icon';
 import { CommandWidget } from '../components/CommandWidget';
 import { SliderWidget } from '../components/SliderWidget';
-import { AlarmList } from '../dashboard/AlarmWidget';
+import { AlarmList } from '../dashboard/AlarmList';
+import { PositionMap } from '../dashboard/DeviceWidget';
 import { dashboardGridSettings, gridColumns, gridItem, gridSize, widgetTypes } from '../dashboard/layout';
+import { measureInfo } from '../dashboard/measureInfo';
 import { MeasurementPreview } from '../dashboard/MeasurementWidget';
 
 type PageList = { status: 'loading' | 'error' } | { status: 'ready'; pages: PageSummary[] };
@@ -81,6 +83,7 @@ function WidgetContent({ widget }: { widget: PageWidget }) {
   const { type, device_id: deviceId, data_key: key, source } = widget;
   if (deviceId === null) return <p>Aucune source configurée.</p>;
   if (type === 'alarms') return <AlarmList deviceId={deviceId} />;
+  if (type === 'map') return <PositionMap key={deviceId} deviceId={deviceId} />;
   if (key === null) return <p>Aucune source configurée.</p>;
   if (type === 'switch') return <CommandWidget deviceId={deviceId} commandKey={key} transport="polling" />;
 
@@ -94,12 +97,19 @@ function WidgetContent({ widget }: { widget: PageWidget }) {
 function ViewerWidget({ widget }: { widget: PageWidget }) {
   const { label } = widgetTypes[widget.type];
   const title = widget.source?.device_name ?? label;
+  const info = widget.data_key ? measureInfo(widget.data_key) : null;
+  const { icon, tone } = info ?? (widget.type === 'map'
+    ? { icon: 'map' as const, tone: 'tone-teal' }
+    : { icon: 'alarm' as const, tone: 'tone-red' });
 
   return (
     <article className="dashboard-widget user-dashboard-widget" aria-label={`Widget ${label} : ${title}`}>
-      <header>
-        <h2>{title}</h2>
-        <p className="user-widget-source">{widget.data_key ? `${widget.data_key} · ${label}` : label}</p>
+      <header className="viewer-widget-header">
+        <span className={`card-icon ${tone}`}><Icon name={icon} /></span>
+        <div>
+          <h2>{title}</h2>
+          <p className="user-widget-source">{info && info.label !== label ? `${info.label} · ${label}` : label}</p>
+        </div>
       </header>
       <div className="dashboard-widget-content">
         <WidgetContent widget={widget} />
