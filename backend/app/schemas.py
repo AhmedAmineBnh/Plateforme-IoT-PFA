@@ -8,14 +8,28 @@ class MappingRule(BaseModel):
     path: str = Field(min_length=1, max_length=200)
     type: Literal["number", "boolean"] = "number"
     unit: str = ""
-    min: float | None = None
-    max: float | None = None
+    min: float | None = Field(default=None, allow_inf_nan=False)
+    max: float | None = Field(default=None, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> Self:
+        if self.min is not None and self.max is not None and self.min >= self.max:
+            raise ValueError("Le minimum doit être inférieur au maximum")
+        return self
+
+
+class SensorModelOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    mapping: dict[str, MappingRule]
 
 
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     device_type: Literal["sensor", "actuator"] = "sensor"
     protocol: Literal["mqtt", "http"] = "mqtt"
+    data_format: Literal["json", "xml", "csv"] = "json"
     data_keys: list[str] = []
     mapping: dict[Annotated[str, Field(min_length=1, max_length=100)], MappingRule] = {}
 

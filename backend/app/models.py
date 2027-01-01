@@ -38,6 +38,7 @@ class DeviceProfile(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     device_type: Mapped[str] = mapped_column(String(20), default="sensor")
     protocol: Mapped[str] = mapped_column(String(10), default="mqtt")
+    data_format: Mapped[str] = mapped_column(String(10), default="json", server_default="json")
     data_keys: Mapped[list] = mapped_column(JSON, default=list)
     mapping: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = created_at_column()

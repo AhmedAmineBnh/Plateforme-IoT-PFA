@@ -62,7 +62,10 @@ def translate(payload: dict, mapping: dict) -> tuple[dict[str, float], list[str]
             continue
         used.add(path)
         try:
-            measures[name] = convert(flat[path], rule)
+            value = flat[path]
+            if rule.get("type") == "boolean" and value in (0, 1):  # beaucoup de capteurs envoient 0 ou 1
+                value = bool(value)
+            measures[name] = convert(value, rule)
         except ValueError as error:
             errors.append(f"{name}: {error}")
 

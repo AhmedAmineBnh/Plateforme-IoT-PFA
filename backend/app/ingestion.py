@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.alarms import evaluate_rules
+from app.formats import decode
 from app.models import Command, Device, DeviceProfile
 from app.realtime import publish
 from app.schemas import TelemetryReading
@@ -22,14 +23,17 @@ def confirm_commands(db: Session, device_id: int, measures: dict[str, float]):
             command.status = "confirmed"
 
 
-def ingest(db: Session, token: str, payload: dict) -> int | None:
-    """Enregistre les mesures d'un device. Retourne None si le token est inconnu."""
+def ingest(db: Session, token: str, raw: bytes) -> int | None:
+    """Enregistre les mesures d'un device. Retourne None si le token est inconnu.
+
+    Leve PayloadError si le message ne respecte pas le format du profil.
+    """
     device = db.scalar(select(Device).where(Device.token == token))
     if device is None:
         return None
 
     profile = db.get(DeviceProfile, device.profile_id)
-    measures, errors = translate(payload, profile.mapping)
+    measures, errors = translate(decode(raw, profile.data_format), profile.mapping)
     for error in errors:
         logger.warning("Device %s, mesure rejetee : %s", device.id, error)
 

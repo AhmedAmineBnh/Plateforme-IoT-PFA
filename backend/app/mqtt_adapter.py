@@ -5,6 +5,7 @@ import os
 import paho.mqtt.client as mqtt
 
 from app.database import SessionLocal
+from app.formats import PayloadError
 from app.ingestion import ingest
 
 logger = logging.getLogger("uvicorn.error")
@@ -22,17 +23,12 @@ def publish_command(token: str, payload: dict) -> bool:
 
 def handle_message(topic: str, raw: bytes) -> int | None:
     token = topic.split("/")[1]
-    try:
-        payload = json.loads(raw)
-    except ValueError:
-        logger.warning("MQTT : message ignore (JSON invalide)")
-        return None
-    if not isinstance(payload, dict):
-        logger.warning("MQTT : message ignore (un objet JSON est attendu)")
-        return None
-
     with SessionLocal() as db:
-        saved = ingest(db, token, payload)
+        try:
+            saved = ingest(db, token, raw)
+        except PayloadError as error:
+            logger.warning("MQTT : message ignore (%s)", error)
+            return None
     if saved is None:
         logger.warning("MQTT : token inconnu")
     else:
