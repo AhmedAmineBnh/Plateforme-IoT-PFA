@@ -1,11 +1,26 @@
 import { apiRequest } from './client';
 
+export type DataFormat = 'json' | 'xml' | 'csv';
+
+export type MappingRule = {
+  path: string;
+  type?: 'number' | 'boolean';
+  unit?: string;
+  min?: number | null;
+  max?: number | null;
+};
+
+export type Mapping = Record<string, MappingRule>;
+
+export type SensorModel = { id: string; name: string; description: string; mapping: Mapping };
+
 export type ProfileInput = {
   name: string;
   device_type: 'sensor' | 'actuator';
   protocol: 'mqtt' | 'http';
+  data_format: DataFormat;
   data_keys: string[];
-  mapping: Record<string, unknown>;
+  mapping: Mapping;
 };
 
 export type Profile = ProfileInput & { id: number };
@@ -15,6 +30,13 @@ export async function listProfiles(signal: AbortSignal): Promise<Profile[]> {
   const profiles: unknown = await response.json();
   if (!Array.isArray(profiles)) throw new Error('Liste de profils invalide');
   return profiles;
+}
+
+export async function listSensorModels(signal: AbortSignal): Promise<SensorModel[]> {
+  const response = await apiRequest('/sensor-models', { signal });
+  const models: unknown = await response.json();
+  if (!Array.isArray(models)) throw new Error('Liste de modèles invalide');
+  return models;
 }
 
 export async function saveProfile(input: ProfileInput, id?: number): Promise<Profile> {

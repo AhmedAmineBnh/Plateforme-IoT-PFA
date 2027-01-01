@@ -1,25 +1,12 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import type { Profile, ProfileInput } from '../api/profiles';
+import { listSensorModels, type DataFormat, type Profile, type ProfileInput, type SensorModel } from '../api/profiles';
+import { MappingEditor } from '../profiles/MappingEditor';
+import { emptyRow, mappingFromRows, rowsFromMapping, type RowIssue } from '../profiles/mappingRows';
 
-type FormError = { message: string; field?: 'name' | 'mapping' };
+type FormError = { message: string; field?: 'name'; row?: RowIssue };
 
-async function validationError(response?: Response): Promise<FormError> {
-  const body: { detail?: unknown } | undefined = await response?.json().catch(() => undefined);
-  const detail = body?.detail;
-  const mappingIssue = Array.isArray(detail) && detail.find((issue) =>
-    Array.isArray(issue?.loc) && issue.loc[0] === 'body' && issue.loc[1] === 'mapping');
-
-  if (mappingIssue) {
-    const path = mappingIssue.loc.slice(2).join(' → ');
-    const context = path ? ` pour « ${path} »` : '';
-    return { field: 'mapping', message: `Mapping JSON invalide${context}. Vérifiez la règle.` };
-  }
-
-  return { message: 'Les données du profil ont été refusées. Vérifiez les champs saisis.' };
-}
-
-async function saveError(reason: unknown): Promise<FormError> {
+function saveError(reason: unknown): FormError {
   if (reason instanceof ApiError) {
     switch (reason.status) {
       case 403:
@@ -29,7 +16,7 @@ async function saveError(reason: unknown): Promise<FormError> {
       case 409:
         return { field: 'name', message: 'Un profil porte déjà ce nom.' };
       case 422:
-        return validationError(reason.response);
+        return { message: 'Les données du profil ont été refusées. Vérifiez les champs saisis.' };
     }
   }
   return { message: 'Impossible d’enregistrer le profil. Réessayez dans un instant.' };
@@ -42,28 +29,42 @@ export function ProfileForm({ profile, onSave, onCancel }: {
 }) {
   const formId = useId();
   const nameInput = useRef<HTMLInputElement>(null);
-  const mappingInput = useRef<HTMLTextAreaElement>(null);
-  const addKeyButton = useRef<HTMLButtonElement>(null);
-  const nextKeyId = useRef(profile?.data_keys.length ?? 0);
-  const newKeyId = useRef<number | null>(null);
   const [name, setName] = useState(profile?.name ?? '');
   const [deviceType, setDeviceType] = useState<ProfileInput['device_type']>(profile?.device_type ?? 'sensor');
   const [protocol, setProtocol] = useState<ProfileInput['protocol']>(profile?.protocol ?? 'mqtt');
-  const [dataKeys, setDataKeys] = useState(() => (profile?.data_keys ?? []).map((value, id) => ({ id, value })));
-  const [mappingText, setMappingText] = useState(() => JSON.stringify(profile?.mapping ?? {}, null, 2));
+  const [dataFormat, setDataFormat] = useState<DataFormat>(profile?.data_format ?? 'json');
+  // Un ancien profil sans mapping garde les valeurs brutes : on ne change pas ce choix à sa place.
+  const [translated, setTranslated] = useState(!profile || Object.keys(profile.mapping).length > 0);
+  const [rows, setRows] = useState(() => {
+    const saved = rowsFromMapping(profile?.mapping ?? {});
+    return saved.length > 0 ? saved : [emptyRow()];
+  });
+  const [keysText, setKeysText] = useState<string | null>(null);
+  const [models, setModels] = useState<SensorModel[]>([]);
+  const [modelId, setModelId] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const errorId = `${formId}-error`;
 
-  function addKey() {
-    const id = nextKeyId.current++;
-    newKeyId.current = id;
-    setDataKeys((keys) => [...keys, { id, value: '' }]);
-  }
+  useEffect(() => {
+    const controller = new AbortController();
+    // Les modèles sont une aide : sans eux, le formulaire reste utilisable.
+    listSensorModels(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setModels(result);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
-  function removeKey(id: number) {
-    setDataKeys((keys) => keys.filter((key) => key.id !== id));
-    addKeyButton.current?.focus();
+  function applyModel(id: string) {
+    setModelId(id);
+    const model = models.find((candidate) => candidate.id === id);
+    if (!model) return;
+    const previousNames = models.map((candidate) => candidate.name);
+    if (!name.trim() || previousNames.includes(name)) setName(model.name);
+    setDeviceType('sensor');
+    setTranslated(true);
+    setRows(rowsFromMapping(model.mapping));
+    setError(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -77,15 +78,17 @@ export function ProfileForm({ profile, onSave, onCancel }: {
       return;
     }
 
-    let mapping: unknown;
-    try {
-      mapping = JSON.parse(mappingText);
-    } catch {
-      mapping = null;
+    const result = translated ? mappingFromRows(rows) : { mapping: {} };
+    if ('issue' in result) {
+      setError({ message: result.issue.message, row: result.issue });
+      return;
     }
-    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
-      setError({ field: 'mapping', message: 'Saisissez un objet JSON valide pour le mapping.' });
-      mappingInput.current?.focus();
+    const { mapping } = result;
+    const dataKeys = translated
+      ? Object.keys(mapping)
+      : keysText === null ? profile?.data_keys ?? [] : keysText.split(',').map((key) => key.trim()).filter(Boolean);
+    if (translated && dataKeys.length === 0) {
+      setError({ message: 'Ajoutez au moins une mesure.' });
       return;
     }
 
@@ -96,11 +99,12 @@ export function ProfileForm({ profile, onSave, onCancel }: {
         name: profileName,
         device_type: deviceType,
         protocol,
-        data_keys: dataKeys.map(({ value }) => value),
-        mapping: mapping as Record<string, unknown>,
+        data_format: dataFormat,
+        data_keys: dataKeys,
+        mapping,
       });
     } catch (reason) {
-      setError(await saveError(reason));
+      setError(saveError(reason));
     } finally {
       setPending(false);
     }
@@ -111,6 +115,18 @@ export function ProfileForm({ profile, onSave, onCancel }: {
       <h2 id={`${formId}-title`}>{profile ? 'Modifier le profil' : 'Créer un profil'}</h2>
       <form className="profile-form" method="post" onSubmit={handleSubmit} noValidate aria-busy={pending}>
         <fieldset className="profile-form-fields" disabled={pending}>
+          {!profile && models.length > 0 && (
+            <label className="profile-field">
+              Partir d’un modèle de capteur
+              <select value={modelId} onChange={(event) => applyModel(event.target.value)}>
+                <option value="">Aucun, profil personnalisé</option>
+                {models.map(({ id, name: modelName, description }) => (
+                  <option key={id} value={id}>{modelName} : {description}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <label className="profile-field">
             Nom du profil
             <input
@@ -142,56 +158,39 @@ export function ProfileForm({ profile, onSave, onCancel }: {
                 <option value="http">HTTP</option>
               </select>
             </label>
+            <label className="profile-field">
+              Format des messages
+              <select name="data_format" value={dataFormat}
+                onChange={(event) => setDataFormat(event.target.value as DataFormat)}>
+                <option value="json">JSON</option>
+                <option value="xml">XML</option>
+                <option value="csv">CSV</option>
+              </select>
+            </label>
           </div>
 
-          <fieldset className="profile-data-keys">
-            <legend>Clés de données</legend>
-            {dataKeys.map(({ id, value }, index) => (
-              <div className="profile-key-row" key={id}>
-                <label className="profile-field">
-                  Clé {index + 1}
-                  <input
-                    value={value}
-                    onChange={(event) => {
-                      const nextValue = event.target.value;
-                      setDataKeys((keys) => keys.map((key) => key.id === id ? { id, value: nextValue } : key));
-                    }}
-                    ref={(input) => {
-                      if (input && newKeyId.current === id) {
-                        input.focus();
-                        newKeyId.current = null;
-                      }
-                    }}
-                  />
-                </label>
-                <button className="profiles-secondary" type="button" onClick={() => removeKey(id)}
-                  aria-label={`Retirer la clé ${index + 1}`}>
-                  Retirer
-                </button>
-              </div>
-            ))}
-            <button ref={addKeyButton} className="profiles-secondary" type="button" onClick={addKey}>
-              Ajouter une clé
-            </button>
-          </fieldset>
-
-          <label className="profile-field">
-            Mapping JSON
-            <textarea
-              ref={mappingInput}
-              name="mapping"
-              rows={6}
-              spellCheck={false}
-              value={mappingText}
-              onChange={(event) => setMappingText(event.target.value)}
-              aria-invalid={error?.field === 'mapping' || undefined}
-              aria-describedby={error?.field === 'mapping' ? errorId : undefined}
-            />
+          <label className="check-field">
+            <input type="checkbox" checked={translated} onChange={(event) => {
+              setTranslated(event.target.checked);
+              setError(null);
+            }} />
+            Définir les mesures attendues
           </label>
-          <details className="profile-mapping-example">
-            <summary>Exemple de mapping</summary>
-            <code>{'{"temperature": {"path": "data.temp_c", "type": "number", "unit": "°C"}}'}</code>
-          </details>
+
+          {translated ? (
+            <MappingEditor rows={rows} format={dataFormat} issue={error?.row ?? null} errorId={errorId}
+              onChange={(next) => {
+                setRows(next);
+                if (error?.row) setError(null);
+              }} />
+          ) : (
+            <label className="profile-field">
+              Clés attendues, séparées par des virgules (facultatif)
+              <input value={keysText ?? profile?.data_keys.join(', ') ?? ''} placeholder="temperature, humidity"
+                onChange={(event) => setKeysText(event.target.value)} />
+              <span className="field-hint">Toutes les valeurs numériques reçues sont enregistrées telles quelles.</span>
+            </label>
+          )}
         </fieldset>
 
         {error && <p className="profiles-error" id={errorId} role="alert">{error.message}</p>}

@@ -12,6 +12,12 @@ type Notice = { type: 'success' | 'error'; message: string };
 
 const deviceTypes = { sensor: 'Capteur', actuator: 'Actionneur' };
 
+function measureLabels({ mapping, data_keys }: Profile): string[] {
+  const rules = Object.entries(mapping);
+  if (rules.length === 0) return [...new Set(data_keys)];
+  return rules.map(([key, { unit }]) => unit ? `${key} (${unit})` : key);
+}
+
 function ProfilesTable({ profiles, busy, deletingId, onEdit, onDelete }: {
   profiles: Profile[];
   busy: boolean;
@@ -27,7 +33,8 @@ function ProfilesTable({ profiles, busy, deletingId, onEdit, onDelete }: {
             <th scope="col">Nom</th>
             <th scope="col">Type</th>
             <th scope="col">Protocole</th>
-            <th scope="col">Clés de données</th>
+            <th scope="col">Format</th>
+            <th scope="col">Mesures</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -37,10 +44,11 @@ function ProfilesTable({ profiles, busy, deletingId, onEdit, onDelete }: {
               <th scope="row">{profile.name}</th>
               <td>{deviceTypes[profile.device_type]}</td>
               <td>{profile.protocol.toUpperCase()}</td>
+              <td>{profile.data_format.toUpperCase()}</td>
               <td>
-                {profile.data_keys.length > 0 ? (
+                {measureLabels(profile).length > 0 ? (
                   <ul className="profiles-key-list">
-                    {profile.data_keys.map((key, index) => <li key={index}><code>{key}</code></li>)}
+                    {measureLabels(profile).map((label) => <li key={label}><code>{label}</code></li>)}
                   </ul>
                 ) : '—'}
               </td>
